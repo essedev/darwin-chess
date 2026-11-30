@@ -13,6 +13,7 @@ const LabPage = lazy(() => import('@/features/lab/lab-page'))
 const SessionPage = lazy(() => import('@/features/session/session-page'))
 const GamesPage = lazy(() => import('@/features/lichess/games-page'))
 const GamePage = lazy(() => import('@/features/lichess/game-page'))
+const PrivacyPage = lazy(() => import('@/features/privacy/privacy-page'))
 
 export default function App() {
   const { page, params } = useRoute()
@@ -46,6 +47,7 @@ export default function App() {
         {page === 'sessione' && <SessionPage params={params} />}
         {page === 'partite' && <GamesPage params={params} />}
         {page === 'partita' && <GamePage params={params} />}
+        {page === 'privacy' && <PrivacyPage />}
       </Suspense>
     </div>
   )

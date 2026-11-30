@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export type Page = 'diretta' | 'evoluzione' | 'codice' | 'mente' | 'laboratorio' | 'sessione' | 'partite' | 'partita'
+export type Page = 'diretta' | 'evoluzione' | 'codice' | 'mente' | 'laboratorio' | 'sessione' | 'partite' | 'partita' | 'privacy'
 
 export type Route = { page: Page; params: URLSearchParams }
 
@@ -8,8 +8,8 @@ export type Route = { page: Page; params: URLSearchParams }
 export const PAGES: readonly Page[] = ['diretta', 'evoluzione', 'codice', 'mente', 'laboratorio']
 
 /** Every page with an address: the tabs, one agent session (`#/sessione?id=30`), the bot's
-    Lichess games (`#/partite`) and one of them (`#/partita?id=AbCd1234`). */
-const ROUTES: readonly Page[] = [...PAGES, 'sessione', 'partite', 'partita']
+    Lichess games (`#/partite`), one of them (`#/partita?id=AbCd1234`) and the privacy notice. */
+const ROUTES: readonly Page[] = [...PAGES, 'sessione', 'partite', 'partita', 'privacy']
 
 /** "#/codice?ref=gen-3&path=src/main.rs" → codice + its params; anything unknown is the live view. */
 export function parse(hash: string): Route {

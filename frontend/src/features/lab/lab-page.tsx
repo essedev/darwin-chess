@@ -4,6 +4,7 @@ import { ErrorNote, LoadingNote, PageShell, card } from '@/components/page'
 import { pickText, useI18n } from '@/i18n/context'
 import { LangBadge } from '@/i18n/parts'
 import { type Lab, useLab } from '@/lib/api'
+import { href } from '@/lib/use-route'
 import { cn } from '@/lib/utils'
 import { CostPerGeneration, LabNumbers } from './lab-numbers'
 
@@ -48,6 +49,11 @@ export default function LabPage() {
             </a>
           </li>
         ))}
+        <li>
+          <a href={href('privacy')} className="cursor-pointer font-medium text-live underline-offset-4 hover:underline">
+            {t('lab.link.privacy')}
+          </a>
+        </li>
       </ul>
     </PageShell>
   )

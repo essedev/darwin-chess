@@ -368,6 +368,7 @@ export const it = {
   'lab.tile.games': 'Partite su Lichess',
   'lab.link.bot': 'Il bot su Lichess',
   'lab.link.author': 'Chi ha costruito il laboratorio',
+  'lab.link.privacy': 'Privacy',
 
   // Session stream (concept D, variant A)
   'nav.sessione': 'Sessione',
@@ -636,6 +637,21 @@ export const it = {
   'game.who.us': 'del bot',
   'game.who.them': 'dell’avversario',
   'game.commentary': 'Commento',
+  // Privacy
+  'nav.privacy': 'Privacy',
+  'privacy.intro': 'Cosa raccoglie questo sito quando lo visiti: poco, senza cookie e senza profilazione. Aggiornata il 30 novembre 2026.',
+  'privacy.who.title': 'Chi tratta i dati',
+  'privacy.who': 'Il sito è di Simone Salerno, che tratta i pochi dati che raccoglie. Per qualunque domanda scrivi a {email}.',
+  'privacy.stats.title': 'Statistiche',
+  'privacy.stats.p1': 'Conto le visite con Umami, installato su un mio server nell’Unione europea. Registra la pagina, da dove arrivi, il paese, il tipo di dispositivo e i link che portano fuori dal sito, come quelli verso Lichess.',
+  'privacy.stats.p2': 'Umami non usa cookie e non salva niente sul tuo dispositivo. L’indirizzo IP non viene conservato: serve a ricavare il paese e un identificativo anonimo, un hash che cambia ogni mese, per distinguere i visitatori senza sapere chi sono. I dati sono aggregati e li tengo senza scadenza, per confrontare un periodo con l’altro. Base giuridica: il mio legittimo interesse a capire cosa viene letto.',
+  'privacy.device.title': 'Sul tuo dispositivo',
+  'privacy.device': 'Il browser ricorda solo la lingua che scegli, per ritrovarla alla prossima visita. Non serve a riconoscerti e si cancella con i dati del sito.',
+  'privacy.hosting.title': 'Hosting',
+  'privacy.hosting': 'Il sito arriva a te tramite Cloudflare, che per farlo funzionare e proteggerlo registra le richieste (indirizzo IP, browser, pagina) nei log, per pochi giorni. Il server dell’esperimento il tuo indirizzo IP non lo vede. Cloudflare ha sede negli Stati Uniti: il trasferimento si basa sul Data Privacy Framework UE-USA o sulle clausole contrattuali standard. Base giuridica: il legittimo interesse al funzionamento e alla sicurezza del sito.',
+  'privacy.rights.title': 'I tuoi diritti',
+  'privacy.rights': 'Puoi chiedermi in ogni momento di vedere, correggere o cancellare i tuoi dati, di limitarne l’uso, di opporti al trattamento o di riceverli in un formato leggibile: basta una mail a {email}. Se pensi che li stia trattando male puoi rivolgerti al {authority}.',
+  'privacy.authority': 'Garante per la protezione dei dati personali',
 }
 
 export type Messages = typeof it

@@ -366,6 +366,7 @@ export const en: Messages = {
   'lab.tile.games': 'Games on Lichess',
   'lab.link.bot': 'The bot on Lichess',
   'lab.link.author': 'Who built the lab',
+  'lab.link.privacy': 'Privacy',
 
   // Session stream (concept D, variant A)
   'nav.sessione': 'Session',
@@ -634,4 +635,20 @@ export const en: Messages = {
   'game.who.us': 'by the bot',
   'game.who.them': 'by the opponent',
   'game.commentary': 'Commentary',
+
+  // Privacy
+  'nav.privacy': 'Privacy',
+  'privacy.intro': 'What this site collects when you visit it: little, with no cookies and no profiling. Updated on 30 November 2026.',
+  'privacy.who.title': 'Who handles the data',
+  'privacy.who': 'The site belongs to Simone Salerno, who handles the little data it collects. For any question, write to {email}.',
+  'privacy.stats.title': 'Statistics',
+  'privacy.stats.p1': 'I count visits with Umami, installed on a server of mine in the European Union. It records the page, where you came from, the country, the kind of device and the links that leave the site, such as those to Lichess.',
+  'privacy.stats.p2': 'Umami uses no cookies and stores nothing on your device. The IP address is not kept: it is used to derive the country and an anonymous identifier, a hash that changes every month, to tell visitors apart without knowing who they are. The data is aggregated and I keep it with no expiry, to compare one period with another. Legal basis: my legitimate interest in understanding what gets read.',
+  'privacy.device.title': 'On your device',
+  'privacy.device': 'Your browser remembers only the language you choose, to show it again on your next visit. It does not identify you and goes away with the site’s data.',
+  'privacy.hosting.title': 'Hosting',
+  'privacy.hosting': 'The site reaches you through Cloudflare, which logs the requests (IP address, browser, page) for a few days to run and protect it. The experiment’s server never sees your IP address. Cloudflare is based in the United States: the transfer relies on the EU-US Data Privacy Framework or on standard contractual clauses. Legal basis: the legitimate interest in running the site and keeping it secure.',
+  'privacy.rights.title': 'Your rights',
+  'privacy.rights': 'You can ask me at any time to see, correct or delete your data, to restrict its use, to object to the processing or to receive it in a readable format: an email to {email} is enough. If you think I am mishandling it you can turn to the Italian data protection authority, the {authority}.',
+  'privacy.authority': 'Garante per la protezione dei dati personali',
 }
