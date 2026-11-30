@@ -12,7 +12,7 @@ export const PAGES: readonly Page[] = ['diretta', 'evoluzione', 'codice', 'mente
 const ROUTES: readonly Page[] = [...PAGES, 'sessione', 'partite', 'partita']
 
 /** "#/codice?ref=gen-3&path=src/main.rs" → codice + its params; anything unknown is the live view. */
-function parse(hash: string): Route {
+export function parse(hash: string): Route {
   const [path = '', query = ''] = hash.replace(/^#\/?/, '').split('?', 2)
   const name = path.replace(/\/+$/, '')
   const page = ROUTES.find((p) => p === name) ?? 'diretta'

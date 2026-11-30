@@ -52,12 +52,15 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await app.state.ledger.close()
 
 
-# Same-origin everything: the bundle, its fonts and the API. Inline styles stay allowed
-# because React and the board set `style` attributes.
+# Same-origin everything (the bundle, its fonts and the API) but Umami's script and collect
+# endpoint on `analytics.esse.dev` (`frontend/src/lib/analytics.ts`). Inline styles stay
+# allowed because React and the board set `style` attributes.
 SECURITY_HEADERS = [
-    (b"content-security-policy", b"default-src 'self'; script-src 'self'; "
+    (b"content-security-policy", b"default-src 'self'; "
+     b"script-src 'self' https://analytics.esse.dev; "
      b"style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; "
-     b"connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'; "
+     b"connect-src 'self' https://analytics.esse.dev; "
+     b"object-src 'none'; base-uri 'self'; form-action 'none'; "
      b"frame-ancestors 'none'"),
     (b"x-content-type-options", b"nosniff"),
     (b"x-frame-options", b"DENY"),

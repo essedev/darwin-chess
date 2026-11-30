@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { LanguageProvider } from './i18n/provider'
+import { loadAnalytics } from './lib/analytics'
 import './index.css'
 
 const queryClient = new QueryClient()
@@ -12,6 +13,8 @@ const dark = window.matchMedia('(prefers-color-scheme: dark)')
 const applyTheme = () => document.documentElement.classList.toggle('dark', dark.matches)
 applyTheme()
 dark.addEventListener('change', applyTheme)
+
+loadAnalytics()
 
 const root = document.getElementById('root')
 if (!root) throw new Error('Elemento #root mancante in index.html')
