@@ -14,12 +14,13 @@ How far does a cheap, autonomous LLM agent get at building a chess engine when e
 
 ## Short answer
 
-Results as of 2026-11-28, after about three days:
+Results as of 2026-11-30, after five days:
 
-- The champion is **gen-20**, at about **2,265 ± 41** absolute Elo against limited-strength Stockfish (95% margin, joint estimate).
-- The climb from gen-8 (1,489 ± 82) to gen-15 (2,132 ± 43) took one night: seven generations, each a textbook search or evaluation technique (quiescence, transposition table, null-move pruning, late move reductions, history heuristic, tapered piece-square tables, repetition draws). Before gen-8 the agent had spent four generations on evaluation tweaks worth 17 to 42 Elo each. After gen-15 the steps shrank: five generations in two days, worth 17 to 32 Elo each.
-- The agent is Claude Haiku 5.5 running in pi at effort `high`. An iteration costs about 0.01-0.03 $; the first 67 sessions cost 0.67 $ in all. The bottleneck is the referee's CPU, not the budget.
-- No job has trained anything yet: the evaluation is still written by the agent by hand, not learned by the network the design calls for. The agent started its first two jobs on 2026-11-28, self-play games to collect positions for tuning, and both failed on a bug of ours in the build path, since fixed.
+- The champion is **gen-24**, at about **2,364 ± 47** absolute Elo against limited-strength Stockfish (95% margin, joint estimate).
+- The climb from gen-8 (1,488 ± 82) to gen-15 (2,121 ± 41) took one night: seven generations, each a textbook search or evaluation technique (quiescence, transposition table, null-move pruning, late move reductions, history heuristic, tapered piece-square tables, repetition draws). Before gen-8 the agent had spent four generations on evaluation tweaks worth 17 to 42 Elo each. After gen-15 the steps shrank: nine generations in three days, worth 17 to 62 Elo each.
+- Of 92 iterations, 25 were accepted (the seed move generator and gen-1 to gen-24), 25 rejected by the referee (24 in the match, 1 at smoke), 25 abandoned, 10 stale, 5 failed and 2 are under judgement. Almost every abandoned one is the agent dropping its own change after a local match it plays with a tool it wrote, below a bar it set itself (see `docs/BACKLOG.md`).
+- The agent is Claude Haiku 5.5 running in pi at effort `high`. The 99 sessions (92 iterations and 7 reflections) cost 1.09 $ in all, about a cent per iteration, while the referee played 82,824 match games. The bottleneck is the referee's CPU, not the budget.
+- Jobs run since the build-path fix of 2026-11-28: job 3 played self-play games that later sessions read, and the agent fitted Texel-style evaluation weights on them (experiments 75 and 76), which lost locally. No job has trained the network the design calls for: the evaluation is still written by the agent by hand.
 
 ## Hardware and setup
 
@@ -46,24 +47,28 @@ Details in [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md),
 
 ## Results
 
-Absolute Elo is the joint estimate the site shows (DECISIONS #29); the gain is the match that promoted the champion over its parent.
+Absolute Elo is the joint estimate the site shows (DECISIONS #29), as of 2026-11-30; the gain is the match that promoted the champion over its parent.
 
 | Date | Champion | Absolute Elo | Change | Gain over parent |
 |---|---|---|---|---|
 | 2026-11-25 | gen-3 to gen-7 | between 1,117 and 1,213, ± 52-56 | small evaluation tweaks | +17 to +42 each |
-| 2026-11-25 | gen-8 | 1,489 ± 82 | iterative deepening with MVV-LVA ordering | +416 ± 149 |
-| 2026-11-25 | gen-9 | 1,695 ± 64 | quiescence search | +470 ± 1,047 (near-whitewash match) |
-| 2026-11-26 | gen-10 | 1,776 ± 52 | transposition table | +94 ± 36 |
-| 2026-11-26 | gen-11 | 1,831 ± 48 | null-move pruning | +61 ± 28 |
-| 2026-11-26 | gen-12 | 1,846 ± 48 | late move reductions | +16 ± 11 |
-| 2026-11-26 | gen-13 | 1,899 ± 48 | history heuristic for move ordering | +51 ± 24 |
-| 2026-11-26 | gen-14 | 2,035 ± 47 | tapered piece-square tables | +119 ± 37 |
-| 2026-11-26 | gen-15 | 2,132 ± 43 | repetitions scored as draws in the search | +84 ± 34 |
-| 2026-11-26 | gen-16 | 2,169 ± 40 | larger bonus for advanced passed pawns | +32 ± 19 |
-| 2026-11-26 | gen-17 | 2,202 ± 38 | more time per move | +32 ± 19 |
-| 2026-11-27 | gen-18 | 2,222 ± 38 | more selective search of late moves | +17 ± 12 |
-| 2026-11-27 | gen-19 | 2,248 ± 39 | a faster engine that plays the same moves | +24 ± 15 |
-| 2026-11-28 | gen-20 | 2,265 ± 41 | prefers the fastest mate | +19 ± 13 |
+| 2026-11-25 | gen-8 | 1,488 ± 82 | iterative deepening with MVV-LVA ordering | +416 ± 149 |
+| 2026-11-25 | gen-9 | 1,693 ± 64 | quiescence search | +470 ± 1,047 (near-whitewash match) |
+| 2026-11-26 | gen-10 | 1,773 ± 52 | transposition table | +94 ± 36 |
+| 2026-11-26 | gen-11 | 1,828 ± 48 | null-move pruning | +61 ± 28 |
+| 2026-11-26 | gen-12 | 1,843 ± 47 | late move reductions | +16 ± 11 |
+| 2026-11-26 | gen-13 | 1,895 ± 48 | history heuristic for move ordering | +51 ± 24 |
+| 2026-11-26 | gen-14 | 2,030 ± 46 | tapered piece-square tables | +119 ± 37 |
+| 2026-11-26 | gen-15 | 2,121 ± 41 | repetitions scored as draws in the search | +84 ± 34 |
+| 2026-11-26 | gen-16 | 2,157 ± 37 | larger bonus for advanced passed pawns | +32 ± 19 |
+| 2026-11-26 | gen-17 | 2,188 ± 34 | more time per move | +32 ± 19 |
+| 2026-11-27 | gen-18 | 2,207 ± 33 | more selective search of late moves | +17 ± 12 |
+| 2026-11-27 | gen-19 | 2,231 ± 33 | a faster engine that plays the same moves | +24 ± 15 |
+| 2026-11-28 | gen-20 | 2,245 ± 33 | prefers the fastest mate | +19 ± 13 |
+| 2026-11-29 | gen-21 | 2,275 ± 34 | deeper search of the best moves | +37 ± 20 |
+| 2026-11-29 | gen-22 | 2,297 ± 36 | a faster search | +30 ± 18 |
+| 2026-11-29 | gen-23 | 2,312 ± 37 | bonus for the bishop pair | +20 ± 13 |
+| 2026-11-29 | gen-24 | 2,364 ± 47 | deeper search of checking moves | +62 ± 28 |
 
 The agent spent four generations on small evaluation tweaks. Two changes came just before the jump: reasoning effort raised to `high` (DECISIONS #25), and the periodic reflection counted from the ledger: its in-memory counter reset at every restart, so the agent had never reflected. The first real reflection (experiment 25) was followed by iterative deepening (experiment 26), which became gen-8; the next seven champions came overnight, one classic technique each.
 

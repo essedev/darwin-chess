@@ -14,12 +14,13 @@ Fin dove arriva un agente LLM economico e autonomo nel costruire un motore di sc
 
 ## Risposta breve
 
-Risultati al 28 novembre 2026, dopo circa tre giorni:
+Risultati al 30 novembre 2026, dopo cinque giorni:
 
-- Il campione è **gen-20**, a circa **2.265 ± 41** di Elo assoluto contro Stockfish a forza limitata (margine al 95%, stima congiunta).
-- La salita da gen-8 (1.489 ± 82) a gen-15 (2.132 ± 43) ha preso una notte: sette generazioni, ognuna una tecnica di ricerca o di valutazione da manuale (ricerca di quiescenza, tabella delle trasposizioni, null move pruning, late move reductions, history heuristic, tabelle pezzo-casa graduate, patta per ripetizione). Prima di gen-8 l'agente aveva passato quattro generazioni a ritoccare la valutazione, fra 17 e 42 Elo l'uno. Dopo gen-15 i passi si sono accorciati: cinque generazioni in due giorni, fra 17 e 32 Elo l'una.
-- L'agente è Claude Haiku 5.5 dentro pi, a sforzo `high`. Un'iterazione costa circa 0,01-0,03 $; le prime 67 sessioni sono costate 0,67 $ in tutto. Il collo di bottiglia è la CPU dell'arbitro, non il budget.
-- Nessun job ha ancora addestrato niente: la valutazione la scrive ancora l'agente a mano, non la impara la rete prevista dal progetto. L'agente ha avviato i primi due job il 28 novembre 2026, partite contro sé stesso per raccogliere posizioni da usare nella taratura, ed entrambi sono falliti per un nostro errore nel percorso della compilazione, poi corretto.
+- Il campione è **gen-24**, a circa **2.364 ± 47** di Elo assoluto contro Stockfish a forza limitata (margine al 95%, stima congiunta).
+- La salita da gen-8 (1.488 ± 82) a gen-15 (2.121 ± 41) ha preso una notte: sette generazioni, ognuna una tecnica di ricerca o di valutazione da manuale (ricerca di quiescenza, tabella delle trasposizioni, null move pruning, late move reductions, history heuristic, tabelle pezzo-casa graduate, patta per ripetizione). Prima di gen-8 l'agente aveva passato quattro generazioni a ritoccare la valutazione, fra 17 e 42 Elo l'uno. Dopo gen-15 i passi si sono accorciati: nove generazioni in tre giorni, fra 17 e 62 Elo l'una.
+- Su 92 iterazioni, 25 sono state accettate (il generatore di mosse iniziale e le generazioni da gen-1 a gen-24), 25 bocciate dall'arbitro (24 nel match, 1 alle partite di smoke), 25 abbandonate, 10 superate da un campione nuovo, 5 fallite e 2 sono in giudizio. Quasi tutte le abbandonate sono l'agente che scarta da sé la propria modifica dopo un match locale, giocato con uno strumento che si è scritto, sotto una soglia che si è dato da solo (vedi `docs/BACKLOG.md`).
+- L'agente è Claude Haiku 5.5 dentro pi, a sforzo `high`. Le 99 sessioni (92 iterazioni e 7 riflessioni) sono costate 1,09 $ in tutto, circa un centesimo a iterazione, mentre l'arbitro ha giocato 82.824 partite di match. Il collo di bottiglia è la CPU dell'arbitro, non il budget.
+- I job girano dalla correzione del percorso di compilazione del 28 novembre: il job 3 ha giocato partite contro sé stesso che le sessioni successive hanno letto, e l'agente ci ha tarato sopra i pesi della valutazione alla maniera di Texel (esperimenti 75 e 76), con un risultato che in locale perdeva. Nessun job ha ancora addestrato la rete prevista dal progetto: la valutazione la scrive ancora l'agente a mano.
 
 ## Hardware e setup
 
@@ -46,24 +47,28 @@ Dettagli in [Architettura](docs/ARCHITECTURE.md), [Decisioni](docs/DECISIONS.md)
 
 ## Risultati
 
-L'Elo assoluto è la stima congiunta che mostra il sito (DECISIONS #29); il guadagno è quello del match che ha promosso il campione sul genitore.
+L'Elo assoluto è la stima congiunta che mostra il sito (DECISIONS #29), al 30 novembre 2026; il guadagno è quello del match che ha promosso il campione sul genitore.
 
 | Data | Campione | Elo assoluto | Modifica | Guadagno sul genitore |
 |---|---|---|---|---|
 | 2026-11-25 | da gen-3 a gen-7 | fra 1.117 e 1.213, ± 52-56 | piccoli ritocchi della valutazione | fra +17 e +42 l'uno |
-| 2026-11-25 | gen-8 | 1.489 ± 82 | approfondimento iterativo con ordinamento MVV-LVA | +416 ± 149 |
-| 2026-11-25 | gen-9 | 1.695 ± 64 | ricerca di quiescenza | +470 ± 1.047 (match quasi a senso unico) |
-| 2026-11-26 | gen-10 | 1.776 ± 52 | tabella delle trasposizioni | +94 ± 36 |
-| 2026-11-26 | gen-11 | 1.831 ± 48 | null move pruning | +61 ± 28 |
-| 2026-11-26 | gen-12 | 1.846 ± 48 | late move reductions | +16 ± 11 |
-| 2026-11-26 | gen-13 | 1.899 ± 48 | history heuristic per ordinare le mosse | +51 ± 24 |
-| 2026-11-26 | gen-14 | 2.035 ± 47 | tabelle pezzo-casa graduate | +119 ± 37 |
-| 2026-11-26 | gen-15 | 2.132 ± 43 | ripetizioni valutate come patta nella ricerca | +84 ± 34 |
-| 2026-11-26 | gen-16 | 2.169 ± 40 | bonus più alto ai pedoni passati avanzati | +32 ± 19 |
-| 2026-11-26 | gen-17 | 2.202 ± 38 | più tempo per mossa | +32 ± 19 |
-| 2026-11-27 | gen-18 | 2.222 ± 38 | ricerca più selettiva sulle ultime mosse | +17 ± 12 |
-| 2026-11-27 | gen-19 | 2.248 ± 39 | un motore più veloce che gioca le stesse mosse | +24 ± 15 |
-| 2026-11-28 | gen-20 | 2.265 ± 41 | preferisce il matto più rapido | +19 ± 13 |
+| 2026-11-25 | gen-8 | 1.488 ± 82 | approfondimento iterativo con ordinamento MVV-LVA | +416 ± 149 |
+| 2026-11-25 | gen-9 | 1.693 ± 64 | ricerca di quiescenza | +470 ± 1.047 (match quasi a senso unico) |
+| 2026-11-26 | gen-10 | 1.773 ± 52 | tabella delle trasposizioni | +94 ± 36 |
+| 2026-11-26 | gen-11 | 1.828 ± 48 | null move pruning | +61 ± 28 |
+| 2026-11-26 | gen-12 | 1.843 ± 47 | late move reductions | +16 ± 11 |
+| 2026-11-26 | gen-13 | 1.895 ± 48 | history heuristic per ordinare le mosse | +51 ± 24 |
+| 2026-11-26 | gen-14 | 2.030 ± 46 | tabelle pezzo-casa graduate | +119 ± 37 |
+| 2026-11-26 | gen-15 | 2.121 ± 41 | ripetizioni valutate come patta nella ricerca | +84 ± 34 |
+| 2026-11-26 | gen-16 | 2.157 ± 37 | bonus più alto ai pedoni passati avanzati | +32 ± 19 |
+| 2026-11-26 | gen-17 | 2.188 ± 34 | più tempo per mossa | +32 ± 19 |
+| 2026-11-27 | gen-18 | 2.207 ± 33 | ricerca più selettiva sulle ultime mosse | +17 ± 12 |
+| 2026-11-27 | gen-19 | 2.231 ± 33 | un motore più veloce che gioca le stesse mosse | +24 ± 15 |
+| 2026-11-28 | gen-20 | 2.245 ± 33 | preferisce il matto più rapido | +19 ± 13 |
+| 2026-11-29 | gen-21 | 2.275 ± 34 | ricerca più profonda sulle mosse migliori | +37 ± 20 |
+| 2026-11-29 | gen-22 | 2.297 ± 36 | una ricerca più veloce | +30 ± 18 |
+| 2026-11-29 | gen-23 | 2.312 ± 37 | bonus per la coppia di alfieri | +20 ± 13 |
+| 2026-11-29 | gen-24 | 2.364 ± 47 | ricerca più profonda sulle mosse di scacco | +62 ± 28 |
 
 L'agente ha passato quattro generazioni a ritoccare la valutazione. Due cambiamenti sono arrivati subito prima del salto: lo sforzo di ragionamento portato a `high` (DECISIONS #25) e la riflessione periodica contata dal registro: il contatore in memoria si azzerava a ogni riavvio, quindi l'agente non aveva mai riflettuto. La prima riflessione vera (esperimento 25) è stata seguita dall'approfondimento iterativo (esperimento 26), diventato gen-8; i sette campioni successivi sono arrivati nella notte, una tecnica classica ciascuno.
 
