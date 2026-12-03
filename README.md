@@ -14,18 +14,19 @@ How far does a cheap, autonomous LLM agent get at building a chess engine when e
 
 ## Short answer
 
-Results as of 2026-11-30, after five days:
+Results as of 2026-12-03, after eight days:
 
-- The champion is **gen-24**, at about **2,364 ± 47** absolute Elo against limited-strength Stockfish (95% margin, joint estimate).
-- The climb from gen-8 (1,488 ± 82) to gen-15 (2,121 ± 41) took one night: seven generations, each a textbook search or evaluation technique (quiescence, transposition table, null-move pruning, late move reductions, history heuristic, tapered piece-square tables, repetition draws). Before gen-8 the agent had spent four generations on evaluation tweaks worth 17 to 42 Elo each. After gen-15 the steps shrank: nine generations in three days, worth 17 to 62 Elo each.
-- Of 92 iterations, 25 were accepted (the seed move generator and gen-1 to gen-24), 25 rejected by the referee (24 in the match, 1 at smoke), 25 ended without a submission, 10 stale, 5 failed and 2 are under judgement. Almost every unsubmitted one is the agent dropping its own change after a local match it plays with a tool it wrote, below a bar it set itself (see `docs/BACKLOG.md`).
-- The agent is Claude Haiku 5.5 running in pi at effort `high`. The 99 sessions (92 iterations and 7 reflections) cost 1.09 $ in all, about a cent per iteration, while the referee played 82,824 match games. The bottleneck is the referee's CPU, not the budget.
-- Jobs run since the build-path fix of 2026-11-28: job 3 played self-play games that later sessions read, and the agent fitted Texel-style evaluation weights on them (experiments 75 and 76), which lost locally. No job has trained the network the design calls for: the evaluation is still written by the agent by hand.
+- The champion is **gen-28**, at about **2,368 ± 38** absolute Elo against limited-strength Stockfish (95% margin, joint estimate). That estimate adds up the gains of the matches between champions; the Stockfish ladder alone has measured about 2,300 since gen-24 (gen-24 2,317 ± 66, gen-28 2,282 ± 71), and the bot holds about 2,000 on Lichess. The last self-play gains have not shown against anyone else.
+- The climb from gen-8 (1,488 ± 82) to gen-15 (2,113 ± 40) took one night: seven generations, each a textbook search or evaluation technique (quiescence, transposition table, null-move pruning, late move reductions, history heuristic, tapered piece-square tables, repetition draws). Before gen-8 the agent had spent four generations on evaluation tweaks worth 17 to 42 Elo each. After gen-15 the steps shrank: thirteen generations in six days, worth 16 to 62 Elo each.
+- Of 134 iterations, 29 were accepted (the seed move generator and gen-1 to gen-28), 35 rejected by the referee (33 in the match, 2 at smoke), 51 ended without a submission, 10 stale, 7 failed (6 errors, 1 stopped by a session limit) and 2 are under judgement. Until 3 December almost every unsubmitted one was the agent dropping its own change after a local match it plays with a tool it wrote, below a bar it set itself (see `docs/BACKLOG.md`).
+- The agent is Claude Haiku 5.5 running in pi at effort `high`. The 145 sessions (134 iterations and 11 reflections) cost 1.76 $ in all, about 1.3 cents per iteration, while the referee played 114,240 match games. The bottleneck is the referee's CPU: 3 games in parallel keep about 3 of the 10 cores busy, about 420 games an hour, and a match between two engines of nearly equal strength lasts up to 3,000 games, about seven hours.
+- Of 17 jobs, the first three played self-play games for a Texel-style fit of the evaluation weights (experiments 75 and 76), which lost locally; the other fourteen were local matches the agent used to screen its own changes. No job has trained the network the design calls for: the evaluation is still written by the agent by hand.
+- On 3 December the setup changed (DECISIONS #32). The agent's strategy had become a list of about forty small ideas, all flat or negative, and the platform pushed it there: each session asked for one experiment to submit and started again from the champion. Now the agent works on a workbench that persists between sessions, no session has to end with a submission, and the prompt welcomes work of days whose first versions lose.
 
 ## Hardware and setup
 
 - A MacBook Air M4 at home: 10 cores (4 performance, 6 efficiency), 16 GB, no fan, Docker Desktop. No GPU: Docker on a Mac cannot see it.
-- The Docker VM gets 8 of the 10 cores, pending a one-hour load test: 2 for the agent's builds, 6 for games (3 in parallel). Under sustained load the fanless Air slows down, and the mixed cores add noise, so a verdict needs more games.
+- The Docker VM sees all 10 cores (measured on 3 December), pending a one-hour load test: 2 for the agent's builds, 6 for games (3 in parallel), 4 for a job. Under sustained load the fanless Air slows down, and the mixed cores add noise, so a verdict needs more games.
 - Agent: Claude Haiku 5.5 (Anthropic by default, OpenRouter as an option) inside [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent), pinned and driven in RPC mode, with a daily budget of 2 $ spread over the hours.
 - Backend: Python 3.13, FastAPI, SQLAlchemy 2.0 async, Alembic, python-chess (uv). Ledger: SQLite.
 - Frontend: React 19, TypeScript strict, Vite, Tailwind v4, shadcn/ui, TanStack Query (pnpm). Bilingual dashboard, public at https://darwin.esse.dev through a Cloudflare Tunnel.
@@ -47,32 +48,38 @@ Details in [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md),
 
 ## Results
 
-Absolute Elo is the joint estimate the site shows (DECISIONS #29), as of 2026-11-30; the gain is the match that promoted the champion over its parent.
+Absolute Elo is the joint estimate the site shows (DECISIONS #29), as of 2026-12-03; the gain is the match that promoted the champion over its parent.
 
 | Date | Champion | Absolute Elo | Change | Gain over parent |
 |---|---|---|---|---|
 | 2026-11-25 | gen-3 to gen-7 | between 1,117 and 1,213, ± 52-56 | small evaluation tweaks | +17 to +42 each |
 | 2026-11-25 | gen-8 | 1,488 ± 82 | iterative deepening with MVV-LVA ordering | +416 ± 149 |
-| 2026-11-25 | gen-9 | 1,693 ± 64 | quiescence search | +470 ± 1,047 (near-whitewash match) |
-| 2026-11-26 | gen-10 | 1,773 ± 52 | transposition table | +94 ± 36 |
-| 2026-11-26 | gen-11 | 1,828 ± 48 | null-move pruning | +61 ± 28 |
-| 2026-11-26 | gen-12 | 1,843 ± 47 | late move reductions | +16 ± 11 |
-| 2026-11-26 | gen-13 | 1,895 ± 48 | history heuristic for move ordering | +51 ± 24 |
-| 2026-11-26 | gen-14 | 2,030 ± 46 | tapered piece-square tables | +119 ± 37 |
-| 2026-11-26 | gen-15 | 2,121 ± 41 | repetitions scored as draws in the search | +84 ± 34 |
-| 2026-11-26 | gen-16 | 2,157 ± 37 | larger bonus for advanced passed pawns | +32 ± 19 |
-| 2026-11-26 | gen-17 | 2,188 ± 34 | more time per move | +32 ± 19 |
-| 2026-11-27 | gen-18 | 2,207 ± 33 | more selective search of late moves | +17 ± 12 |
-| 2026-11-27 | gen-19 | 2,231 ± 33 | a faster engine that plays the same moves | +24 ± 15 |
-| 2026-11-28 | gen-20 | 2,245 ± 33 | prefers the fastest mate | +19 ± 13 |
-| 2026-11-29 | gen-21 | 2,275 ± 34 | deeper search of the best moves | +37 ± 20 |
-| 2026-11-29 | gen-22 | 2,297 ± 36 | a faster search | +30 ± 18 |
-| 2026-11-29 | gen-23 | 2,312 ± 37 | bonus for the bishop pair | +20 ± 13 |
-| 2026-11-29 | gen-24 | 2,364 ± 47 | deeper search of checking moves | +62 ± 28 |
+| 2026-11-25 | gen-9 | 1,691 ± 64 | quiescence search | +470 ± 1,047 (near-whitewash match) |
+| 2026-11-26 | gen-10 | 1,772 ± 52 | transposition table | +94 ± 36 |
+| 2026-11-26 | gen-11 | 1,826 ± 48 | null-move pruning | +61 ± 28 |
+| 2026-11-26 | gen-12 | 1,841 ± 47 | late move reductions | +16 ± 11 |
+| 2026-11-26 | gen-13 | 1,893 ± 48 | history heuristic for move ordering | +51 ± 24 |
+| 2026-11-26 | gen-14 | 2,025 ± 46 | tapered piece-square tables | +119 ± 37 |
+| 2026-11-26 | gen-15 | 2,113 ± 40 | repetitions scored as draws in the search | +84 ± 34 |
+| 2026-11-26 | gen-16 | 2,149 ± 36 | larger bonus for advanced passed pawns | +32 ± 19 |
+| 2026-11-26 | gen-17 | 2,178 ± 33 | more time per move | +32 ± 19 |
+| 2026-11-27 | gen-18 | 2,196 ± 32 | more selective search of late moves | +17 ± 12 |
+| 2026-11-27 | gen-19 | 2,218 ± 32 | a faster engine that plays the same moves | +24 ± 15 |
+| 2026-11-28 | gen-20 | 2,230 ± 32 | prefers the fastest mate | +19 ± 13 |
+| 2026-11-29 | gen-21 | 2,255 ± 32 | deeper search of the best moves | +37 ± 20 |
+| 2026-11-29 | gen-22 | 2,272 ± 32 | a faster search | +30 ± 18 |
+| 2026-11-29 | gen-23 | 2,283 ± 33 | bonus for the bishop pair | +20 ± 13 |
+| 2026-11-29 | gen-24 | 2,313 ± 34 | deeper search of checking moves | +62 ± 28 |
+| 2026-12-01 | gen-25 | 2,330 ± 35 | a larger transposition table, kept across moves | +27 ± 17 |
+| 2026-12-01 | gen-26 | 2,342 ± 35 | a higher depth cap when the clock allows | +17 ± 12 |
+| 2026-12-01 | gen-27 | 2,355 ± 36 | a faster search that plays the same moves | +16 ± 12 |
+| 2026-12-02 | gen-28 | 2,368 ± 38 | a stronger null-move reduction at depth | +16 ± 12 |
 
 The agent spent four generations on small evaluation tweaks. Two changes came just before the jump: reasoning effort raised to `high` (DECISIONS #25), and the periodic reflection counted from the ledger: its in-memory counter reset at every restart, so the agent had never reflected. The first real reflection (experiment 25) was followed by iterative deepening (experiment 26), which became gen-8; the next seven champions came overnight, one classic technique each.
 
 From gen-8 to gen-15 the referee rejected no candidate it judged; the work lost was the work that went stale. 6 of those 17 iterations prepared their candidate while another was on trial, and their change no longer applied once that one became champion. After gen-15 the referee rejects again: of the next 20 iterations, 5 were accepted, 7 rejected, 5 ended without a submission, 1 went stale and 2 were still on trial on 2026-11-28.
+
+After gen-24 the joint estimate kept rising by about 15 Elo a champion, the gains of their matches, while the ladder alone stayed around 2,300: gen-24 scored 0.50 against the 2400 rung, gen-28 0.39. With 40 games per rung each of those measures is about ± 80 Elo, so the ladder cannot tell a small gain from none; nothing outside self-play shows one either.
 
 Each champion is also rated on its own against the Stockfish ladder; the site shows that number next to the joint estimate. gen-15 alone scores 1,919 ± 166, below gen-14 alone (2,108 ± 130), although it beat gen-14 by +84 ± 34: with 40 games per rung the single ratings are noisy, and the joint fit borrows the hundreds of games of the matches between champions.
 
