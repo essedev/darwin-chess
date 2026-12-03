@@ -13,11 +13,12 @@ const PER_PAGE = 10
 const FILTERS = {
   all: [],
   accepted: ['accepted'],
-  rejected: ['rejected', 'stale', 'abandoned'],
+  rejected: ['rejected', 'stale'],
+  unsubmitted: ['unsubmitted'],
   error: ['error', 'budget_stop'],
 } as const satisfies Record<string, readonly string[]>
 type Filter = keyof typeof FILTERS
-const ORDER: Filter[] = ['all', 'accepted', 'rejected', 'error']
+const ORDER: Filter[] = ['all', 'accepted', 'rejected', 'unsubmitted', 'error']
 
 /** Every experiment, newest first, ten at a time, filtered by outcome. */
 export function ExperimentList() {

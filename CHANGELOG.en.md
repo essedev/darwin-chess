@@ -2,6 +2,12 @@
 
 What is new in the lab, most recent first.
 
+## 0.7.0, 3 December 2026
+
+- **An agent that works in days, not sessions**: until now every session started again from the champion and asked the agent for an experiment to submit, and the agent had settled on small, quick tweaks. It now has a workbench that persists from one session to the next and follows every new champion: a piece of work can take days, and lose in its first versions, until the agent believes it beats the champion. No session has to end with a submission.
+- **Not submitted is not rejected**: sessions that end without a submission have a filter of their own in Evolution, instead of sitting among the rejected: their work stays with the agent.
+- **Updates no longer throw games away**: a referee's match resumes from the last batch of games it played instead of starting over, and the agent's long jobs keep running while the lab updates.
+
 ## 0.6.0, 28 November 2026
 
 - **The Lichess games, one by one**: every finished game of the bot has its own page, with the board to step through move by move (the arrow keys work too), the evaluation curve, the inaccuracies, mistakes and blunders marked as Lichess marks them, the move where the game turned and the commentary. Before, the site showed only the last three games and sent visitors to Lichess, where the analysis is missing.

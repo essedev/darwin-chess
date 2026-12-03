@@ -8,7 +8,7 @@ import { href } from '@/lib/use-route'
 import { cn } from '@/lib/utils'
 
 const link = 'cursor-pointer font-medium text-live underline-offset-4 hover:underline'
-const WHY = ['stale', 'error', 'abandoned', 'budget_stop'] as const
+const WHY = ['stale', 'error', 'unsubmitted', 'budget_stop'] as const
 
 /** How the session ended: the verdict of its candidate, or why there is none. */
 export function SessionEnd({ session: s }: { session: SessionDetail }) {

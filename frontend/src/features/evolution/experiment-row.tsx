@@ -99,8 +99,8 @@ function Details({ experiment: e }: { experiment: Experiment }) {
           {failed && `: ${failureText(i18n, failed.detail, failed.gate)}`}
         </p>
       )}
-      {['stale', 'error', 'abandoned', 'budget_stop'].includes(e.status) && (
-        <p className="text-muted-foreground">{t(`experiment.why.${e.status as 'stale' | 'error' | 'abandoned' | 'budget_stop'}`)}</p>
+      {['stale', 'error', 'unsubmitted', 'budget_stop'].includes(e.status) && (
+        <p className="text-muted-foreground">{t(`experiment.why.${e.status as 'stale' | 'error' | 'unsubmitted' | 'budget_stop'}`)}</p>
       )}
       {jobs(e).length > 0 && (
         <p>

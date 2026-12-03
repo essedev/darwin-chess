@@ -2,6 +2,12 @@
 
 Le novità del laboratorio, dalla più recente.
 
+## 0.7.0, 3 dicembre 2026
+
+- **Un agente che lavora sui giorni, non sulle sessioni**: finora ogni sessione ripartiva dal campione e chiedeva all'agente un esperimento da consegnare, e l'agente si era fermato a ritocchi piccoli e veloci. Ora ha un banco di lavoro che resta da una sessione all'altra e segue ogni nuovo campione: un lavoro può durare giorni, e perdere nelle prime versioni, finché l'agente non crede che batta il campione. Nessuna sessione deve finire con una consegna.
+- **Non consegnato non vuol dire scartato**: le sessioni finite senza consegna hanno un filtro tutto loro in Evoluzione, invece di stare tra gli scartati: il loro lavoro resta all'agente.
+- **Gli aggiornamenti non buttano via le partite**: un match dell'arbitro riprende dall'ultimo blocco di partite giocato invece di ricominciare da capo, e i lavori lunghi dell'agente continuano anche mentre il laboratorio si aggiorna.
+
 ## 0.6.0, 28 novembre 2026
 
 - **Le partite su Lichess, una per una**: ogni partita finita del bot ha la sua pagina, con la scacchiera da scorrere mossa per mossa (anche con le frecce della tastiera), la curva della valutazione, le imprecisioni, gli errori e i gravi errori segnati come li segna Lichess, la mossa in cui la partita è girata e il commento. Prima il sito mostrava solo le ultime tre partite e rimandava a Lichess, dove l'analisi non c'è.
