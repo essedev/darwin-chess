@@ -232,3 +232,11 @@ Status: active. Date: 2026-11-27.
 The site showed the bot's last three games and sent visitors to Lichess, where its games have no analysis. Every finished game now has its own page on the site, with a paged list to reach it. Moves are judged the way Lichess judges them, on the winning chances they gave away with Lichess's thresholds, so the marks read the same as on Lichess. The judgements, the totals and the turning point are derived when the API reads the game, from the Stockfish evaluations already stored for the commentary: nothing new is computed on the server or written to the ledger, and a change to the rule applies to every past game at once.
 
 Rejected: linking to Lichess only, which gives the visitor the moves without the analysis; storing the judgements, which duplicates what the evaluations already determine and would need a migration whenever the rule changes.
+
+## #31 A match resumes after a restart
+
+Status: active. Date: 2026-12-03.
+
+The referee played every match from the first game again after a restart of `core`: on 3 December a deploy threw away about five hours of games of experiment 144, about 2,000 of the 3,000 a match can last, while the referee's CPU is the experiment's bottleneck. The referee now appends the games of every SPRT batch to a checkpoint in `data/checkpoints`, named by experiment, candidate commit and opponent commit; a match judged again after a restart reloads them and continues from the next batch, so only the batch in progress is lost. Only whole batches played on the match's own openings, in order, are kept: a torn batch or a file from another book and the match starts over. The file is removed when the verdict is recorded, or when the judgement ends in error, since that experiment is never judged again.
+
+Rejected: waiting for the trial during the drain, which holds a deploy for up to seven hours; storing the games in the ledger as they are played, which would put unfinished matches in a table every reader takes as finished.

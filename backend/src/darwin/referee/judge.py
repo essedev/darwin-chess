@@ -11,6 +11,7 @@ from enum import StrEnum
 from darwin.config import Settings
 from darwin.referee import engines
 from darwin.referee.build import build_gate
+from darwin.referee.checkpoint import MatchCheckpoint
 from darwin.referee.errors import RefereeError
 from darwin.referee.gates import Policy, match_gate, smoke_gate
 from darwin.referee.match import MatchResult, OnBatch
@@ -37,6 +38,7 @@ class Verdict:
 async def judge(
     settings: Settings, commit: str, phase: Phase, *, champion: Binary | None, seed: int,
     policy: Policy | None = None, on_batch: OnBatch | None = None,
+    checkpoint: MatchCheckpoint | None = None,
 ) -> Verdict:  # fmt: skip
     policy = policy or Policy()
     if phase is Phase.EVOLUTION and champion is None:
@@ -68,7 +70,9 @@ async def judge(
         assert champion is not None
         opponent = engines.candidate(settings, champion, name="champion")
         match_policy = policy.evolution
-    gate, result = await match_gate(settings, candidate, opponent, match_policy, seed, on_batch)
+    gate, result = await match_gate(
+        settings, candidate, opponent, match_policy, seed, on_batch, checkpoint
+    )
     gates.append(gate)
     log.info("commit %s in %s: %s", commit[:12], phase, "accepted" if gate.passed else "rejected")
     return Verdict(gate.passed, gates, binary, result)

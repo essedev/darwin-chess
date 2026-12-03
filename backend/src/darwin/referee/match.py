@@ -4,17 +4,23 @@ The SPRT runs fastchess one batch at a time and recomputes the LLR on every game
 far, stopping at the first bound crossed: the verdict has a single source, this module.
 """
 
+import logging
 import random
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+import chess
+
 from darwin.config import Settings
 from darwin.referee import arena, openings
+from darwin.referee.checkpoint import MatchCheckpoint
 from darwin.referee.errors import RefereeError
 from darwin.referee.models import EngineSpec, GameRecord
 from darwin.referee.sprt import SprtParams, SprtVerdict, decide, elo_estimate, llr, pentanomial
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -72,23 +78,51 @@ async def fixed_match(
     return await arena.play(settings, plan)
 
 
+def _resumable(saved: list[GameRecord], book: list[str], batch_pairs: int) -> list[GameRecord]:
+    """The saved games that still count: whole batches only, played on the book's openings
+    in order. Anything else (a torn batch, another book) and the match starts over."""
+    whole = len(saved) // (2 * batch_pairs) * 2 * batch_pairs
+    games = saved[:whole]
+    played = {chess.Board(game.start_fen).epd() for game in games}
+    if played != set(book[: whole // 2]):
+        return []
+    return games
+
+
 async def sprt_match(
     settings: Settings, candidate: EngineSpec, opponent: EngineSpec, params: SprtParams, *,
     tc: str, batch_pairs: int, max_pairs: int, seed: int, on_batch: OnBatch | None = None,
+    checkpoint: MatchCheckpoint | None = None,
 ) -> MatchResult:  # fmt: skip
     book = openings.generate(random.Random(seed), max_pairs)
     games: list[GameRecord] = []
+    if checkpoint is not None:
+        saved = checkpoint.load()
+        games = _resumable(saved, book, batch_pairs)
+        if len(games) != len(saved):
+            checkpoint.clear()
+            checkpoint.append(games)
+        if games:
+            log.info("%s: match resumed after %d games", checkpoint.path.name, len(games))
     value, verdict = 0.0, SprtVerdict.CONTINUE
-    for start in range(0, max_pairs, batch_pairs):
-        batch = book[start : start + batch_pairs]
-        plan = arena.MatchPlan(candidate, opponent, batch, tc, settings.match_concurrency)
-        games += await arena.play(settings, plan)
+    if games:
         value = llr(pentanomial(pair_scores(games, candidate.name)), params)
         verdict = decide(value, params)
         if on_batch is not None:
             await on_batch(progress(games, candidate.name, value, params))
+    for start in range(len(games) // 2, max_pairs, batch_pairs):
         if verdict is not SprtVerdict.CONTINUE:
             break
+        batch = book[start : start + batch_pairs]
+        plan = arena.MatchPlan(candidate, opponent, batch, tc, settings.match_concurrency)
+        played = await arena.play(settings, plan)
+        if checkpoint is not None:
+            checkpoint.append(played)
+        games += played
+        value = llr(pentanomial(pair_scores(games, candidate.name)), params)
+        verdict = decide(value, params)
+        if on_batch is not None:
+            await on_batch(progress(games, candidate.name, value, params))
     penta = pentanomial(pair_scores(games, candidate.name))
     elo, error = elo_estimate(penta)
     return MatchResult(games, penta, elo, error, value, verdict, opponent.name, tc)

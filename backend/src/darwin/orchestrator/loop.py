@@ -35,6 +35,7 @@ from darwin.orchestrator.session import SessionRunner
 from darwin.orchestrator.tools import ToolRouter
 from darwin.referee import docker, engines
 from darwin.referee.build import build_gate
+from darwin.referee.checkpoint import MatchCheckpoint
 from darwin.referee.errors import RefereeError
 from darwin.referee.judge import Phase, judge
 from darwin.referee.models import Binary, EngineSpec
@@ -305,10 +306,19 @@ class Orchestrator:
         async def on_batch(progress: dict[str, Any]) -> None:
             await self.ledger.set_progress(experiment_id, progress)
 
-        verdict = await judge(
-            s, commit, state.phase, champion=champion, seed=experiment_id, on_batch=on_batch
-        )
-        promoted = await self.ledger.record_verdict(experiment_id, verdict)
+        # A restart resumes the match from its last batch instead of replaying hours of games.
+        opponent = state.champion.commit_sha if champion is not None else "random"
+        checkpoint = MatchCheckpoint.for_match(s.data_dir, experiment_id, commit, opponent)
+        try:
+            verdict = await judge(
+                s, commit, state.phase, champion=champion, seed=experiment_id,
+                on_batch=on_batch, checkpoint=checkpoint,
+            )  # fmt: skip
+            promoted = await self.ledger.record_verdict(experiment_id, verdict)
+        except Exception:
+            checkpoint.clear()  # the experiment ends in error: it is never judged again
+            raise
+        checkpoint.clear()
         await self.commentary.after_verdict(experiment_id)  # never raises
         if promoted is not None:
             done = await sandbox.helper(

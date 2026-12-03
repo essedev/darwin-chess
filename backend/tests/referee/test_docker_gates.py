@@ -2,11 +2,13 @@
 
 import subprocess
 import uuid
+from pathlib import Path
 
 import pytest
 
 from darwin.config import Settings
 from darwin.referee import docker, engines
+from darwin.referee.checkpoint import MatchCheckpoint
 from darwin.referee.gates import MatchPolicy, Policy, match_gate, smoke_gate
 from darwin.referee.models import Gate
 from darwin.referee.perft import perft_gate
@@ -104,3 +106,20 @@ async def test_stockfish_anchor_rates_a_weak_engine_below_the_ladder(settings: S
     rating = await rate(settings, faulty("greedy"), pairs=3, tc="2+0.02", seed=6)
     assert rating.below_scale  # mate-in-one and greed do not trouble Stockfish 1320
     assert rating.anchors[0].anchor_elo == 1320 and rating.anchors[0].score < 0.1
+
+
+async def test_a_resumed_sprt_keeps_the_games_already_played(
+    settings: Settings, tmp_path: Path
+) -> None:
+    checkpoint = MatchCheckpoint(tmp_path / "match.jsonl")
+    greedy, random_player = faulty("greedy"), engines.random_player(settings)
+    gate, first = await match_gate(
+        settings, greedy, random_player, VS_RANDOM, seed=6, checkpoint=checkpoint
+    )
+    assert checkpoint.load() == first.games
+    # A restart after the last batch: the verdict comes from the saved games alone.
+    again, resumed = await match_gate(
+        settings, greedy, random_player, VS_RANDOM, seed=6, checkpoint=checkpoint
+    )
+    assert resumed.games == first.games
+    assert again.detail["verdict"] == gate.detail["verdict"]

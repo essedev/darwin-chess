@@ -4,8 +4,8 @@ what is running has ended, then restarts it.
 The request is a file, `data/control/drain`, written by the host (the data directory is
 mounted at the same path). Core answers with `data/control/drained` once no agent session
 and no Lichess game is running; from then on it only waits to be stopped. A trial in progress
-is not waited for: the referee judges it again from the start after the restart, which
-costs CPU time and nothing else.
+is not waited for: after the restart the referee resumes its match from the last batch it
+saved (DECISIONS #31); only the batch being played is lost.
 """
 
 from pathlib import Path
