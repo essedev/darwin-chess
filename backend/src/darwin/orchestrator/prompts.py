@@ -14,6 +14,15 @@ from darwin.orchestrator.sandbox import Workbench
 from darwin.referee.judge import Phase
 
 NOTES_TAIL_CHARS = 4000
+# The trigger of a reflection the host asked for with `make reflect`: it follows a change to
+# how the agent works, which its memory may still describe the old way (DECISIONS #32).
+ASKED = "asked"
+CHANGED_RULES = (
+    "\nThis reflection was asked by the people who run the platform, because how you work has "
+    "changed. Reread the system prompt (your horizon, the workbench, jobs) and compare it with "
+    "your strategy and notes: parts of them were written under the old rules. Rewrite them for "
+    "the rules as they are now."
+)
 STRATEGY_CHARS = 3000
 
 _SYSTEM = """\
@@ -240,6 +249,8 @@ def session_prompt(ctx: SessionContext) -> str:
             "horizon: what works, the work worth doing next and its plan, what to stop doing. "
             "Keep it under 40 lines. Compact /memory/NOTES.md if it grew long."
         )
+        if ctx.trigger == ASKED:
+            parts.append(CHANGED_RULES)
     else:
         parts.append(
             "\n## Task\nContinue your work. Submit when you have a candidate you believe beats "

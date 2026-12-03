@@ -27,7 +27,7 @@ from darwin.ledger.elo_fit import FitError
 from darwin.ledger.store import Ledger
 from darwin.lichess.bot import LichessBot
 from darwin.lichess.client import LichessClient
-from darwin.orchestrator import budget, sandbox
+from darwin.orchestrator import budget, prompts, sandbox
 from darwin.orchestrator import memory as agent_memory
 from darwin.orchestrator.drain import CHECK_EVERY_S, Drain
 from darwin.orchestrator.jobs import Jobs
@@ -220,7 +220,7 @@ class Orchestrator:
             asked = self._reflection_asked()
             # An asked reflection leaves the waiting event, if any, to wake the next session.
             waiting = self.triggers.pop(0) if self.triggers and not asked else "continue"
-            trigger = "asked" if asked else waiting
+            trigger = prompts.ASKED if asked else waiting
             reflect = asked or (
                 await self.ledger.iterations_since_reflection() >= self.settings.reflection_every
             )

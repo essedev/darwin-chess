@@ -127,3 +127,12 @@ def test_no_session_is_asked_to_submit() -> None:
     text = session_prompt(context())
     assert "submit it" not in text.split("## Task")[-1]
     assert "no session or day has to end with a submission" in prompts.system_prompt(Settings())
+
+
+def test_an_asked_reflection_says_the_rules_changed() -> None:
+    asked = session_prompt(replace(context("reflection"), trigger=prompts.ASKED))
+    assert "how you work has changed" in asked and "Reread the system prompt" in asked
+    periodic = session_prompt(replace(context("reflection"), trigger="reflection"))
+    assert "how you work has changed" not in periodic
+    iteration = session_prompt(replace(context(), trigger=prompts.ASKED))
+    assert "how you work has changed" not in iteration
