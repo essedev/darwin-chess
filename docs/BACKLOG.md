@@ -6,7 +6,6 @@ Open work nobody is about to do, by area, in no order. What is planned next is i
 
 - **Stale candidates**: from gen-8 to gen-15, 6 of 17 iterations ended `stale`: the agent prepared its candidate while another was on trial, and the change no longer applied on top of the new champion. In the 19 iterations after experiment 42 none did, while 7 were rejected. To resume if it comes back: read the conflicts of experiments 27, 30, 32, 35, 38 and 42 (real overlaps on the same code, or a reapplication stricter than it needs to be) before choosing a remedy.
 - **Joint Elo fit** (per DECISIONS #29): the evidence fits the logistic model with more spread than it assumes (chi-square 33 over 19 degrees of freedom on 26 November). Recheck as the chain grows; if the misfit grows, consider discounting the self-play gains or weighing the matches by their pentanomial variance.
-
 - **The match cap truncates small gains**: an SPRT with bounds 0 and 10 Elo stops at 3,000 games; #143 ended at +10.7 with LLR 2.16 of 2.94, #116 at +9.6, both rejected as inconclusive, while recent champions were promoted at about +16. Raise the cap once the referee plays more games an hour (see ROADMAP, tuning the server), not before: today a match of 3,000 games takes about seven hours.
 - **The ladder alone has 40 games a rung** (about ±80 Elo a rung): too few to tell whether gen-24 to gen-28 gained anything outside self-play. More games per rung for new champions, on the cores the referee leaves idle.
 

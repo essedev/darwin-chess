@@ -2,6 +2,22 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 7: a long horizon, on a workbench that persists (2026-11-28 to 2026-12-03)
+
+**Goal**: show what the jobs feed into, count the site's visits, and take the agent out of the one small accepted step per session once the champions stopped moving the strength measured outside self-play.
+
+**Done**:
+- Jobs on the site: which later sessions read a job's files is derived from the `/jobs/<id>/` paths in their tool calls, never stored; a session's page lists the jobs it started and those it read, its header says what woke it, Evolution marks the experiments tied to a job. The pages outside the tabs open with a link back to where the visitor came from, filters included.
+- Site: visits counted with the self-hosted Umami, pageviews sent by hand because the site moves through the hash; a privacy notice, `#/privacy`, linked from the Lab; raster icons beside the SVG favicon. Unsubmitted sessions get their own filter instead of sitting among the rejected. Site changelog 0.7.0.
+- Referee: a match resumes from its last saved batch after a restart of `core` (#31), after a deploy on 3 December threw away about five hours of games of experiment 144.
+- Jobs: 4 CPUs and up to 24 hours by default; their containers carry the job id, survive a restart of `core` and are adopted by the next start.
+- Agent (#32): the genome persists between iterations as a workbench (`refs/darwin/workbench` in the mirror), rebased onto each new champion and left in place on a conflict; a submission is the whole workbench. The prompts no longer ask for one experiment per session and welcome work whose first versions lose; `abandoned` becomes `unsubmitted` with a data migration; the reflection asks where the road leads; `make reflect` asks for one out of turn.
+- Outcome: by 30 November gen-24 at 2,364 ± 47 joint Elo; of 92 iterations 25 accepted, 25 rejected, 25 unsubmitted, 10 stale, 5 failed, 2 under judgement, 99 sessions for 1.09 $. Job 3 played self-play games that later sessions read, and the agent fitted Texel-style evaluation weights on them (experiments 75 and 76), which lost locally; no job has trained a network. By 3 December gen-28 at 2,368 ± 38, but the ladder alone has measured about 2,300 since gen-24 and the bot holds about 2,000 on Lichess: the self-play gains stopped showing outside, which led to #32.
+
+**Decisions**: #31 (a match resumes after a restart), #32 (a long horizon on a workbench that persists); #22 consolidated with #31, #26 and #27 with #32.
+
+**Next step**: deploy and `make reflect`, then judge #32 over the next reflections (see `ROADMAP.md`); the referee's measured limits (the match cap that truncates small gains, 40 games a rung on the ladder, repeated experiments) are in `BACKLOG.md`.
+
 ## Cycle 6: the bot's games on the site, jobs that run, the record kept (2026-11-27 to 2026-11-28)
 
 **Goal**: give the Lichess games the analysis Lichess does not show for them, make the agent's jobs work and readable, and stop losing what the experiment produces.

@@ -7,7 +7,7 @@
 - Integer autoincrement PK `id`. UTC timestamps: `created_at` always, `finished_at` where there is a duration.
 - Variable details (perft output, SPRT parameters, tool payloads) in `JSON` columns.
 
-Every table is created by the initial migration. Timestamps go through the `UtcDateTime` type: stored in UTC without a time zone (SQLite has none), always returned with one. SQLite connections in WAL mode with foreign keys on: `core` writes, the API reads in parallel.
+The initial migration creates the core tables; `lichess_games`, `lichess_challenges` and `commentaries` came with later migrations. Timestamps go through the `UtcDateTime` type: stored in UTC without a time zone (SQLite has none), always returned with one. SQLite connections in WAL mode with foreign keys on: `core` writes, the API reads in parallel.
 
 ## Entities
 
@@ -210,6 +210,7 @@ generations 1 ─< experiments (base) ─< gate_results
                      ├──< jobs
                      └──< agent_events
 generations 1 ─< rating_snapshots
+generations 1 ─< lichess_games
 experiments 1 ── 0..1 generations (promotion)
 ```
 

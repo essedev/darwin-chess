@@ -145,11 +145,11 @@ The short titles of the experiments are written by the commentary worker at subm
 
 ## #22 Updating the server by draining core before the restart
 
-Status: active. Date: 2026-11-25.
+Status: partly superseded by #31. Date: 2026-11-25.
 
 Restarting `core` interrupted everything: the Lichess game in progress lost on time (and rated), the agent's session marked as an error, the trial run again from the start. `make deploy` asks `core` to drain with a file in the data folder, because the host already mounts it and no port has to be opened: `core` starts no new sessions or games, waits for the ones in progress to finish (a session lasts at most 40 minutes, a 3+2 game about ten) and answers with another file; only then are `core` and `api` recreated.
 
-The trial in progress is neither waited for nor resumed: a match can last an hour, and resuming it from the last batch would mean saving the games played and restarting from the right openings, only to save compute time. This reopens if restarts become frequent. `core` also handles SIGTERM: before, it died at once without closing anything.
+The trial in progress is not waited for, since a match can last hours: after the restart it resumes from its last saved batch (from #31). `core` also handles SIGTERM: before, it died at once without closing anything.
 
 ## #23 Everything translated into Italian except the code
 
@@ -179,17 +179,17 @@ Rejected: lower-effort subagents for the mechanical work. Today sessions are sho
 
 ## #26 The agent is invited to be curious, with no hints about where
 
-Status: active. Date: 2026-11-25.
+Status: partly superseded by #32. Date: 2026-11-25.
 
-After 29 sessions the agent had launched no job, written no tool and kept the engine in one file: the system prompt asked for "one focused change" and a submission every session, and it had learned that ending without one was a failure. The prompt now asks it to work on what it thinks matters most, says nothing ties it to small edits, one file or its past way of working, and that a session may end without a submission when what it learned is written down; `/memory` is where tools it wants to keep live, since unsubmitted work in the genome is lost. The reflection also asks what it has never tried. Nothing names a technique: where it goes is its own choice. To be judged on jobs, tools and the variety of changes over the next reflections.
+After 29 sessions the agent had launched no job, written no tool and kept the engine in one file: the system prompt asked for "one focused change" and a submission every session, and it had learned that ending without one was a failure. The prompt now asks it to work on what it thinks matters most, says nothing ties it to small edits, one file or its past way of working, and that a session may end without a submission, its work staying on the workbench for the next one (from #32); `/memory` is where the tools it wants to keep and its plan across sessions live. The reflection also asks what it has never tried. Nothing names a technique: where it goes is its own choice. To be judged on jobs, tools and the variety of changes over the next reflections.
 
 Rejected: dedicated exploration sessions chosen by the orchestrator, which decide for the agent when to be curious; showing it statistics about itself, a nudge in a direction it did not choose.
 
 ## #27 The agent knows its limits, and unsubmitted work is kept
 
-Status: active. Date: 2026-11-26.
+Status: partly superseded by #32. Date: 2026-11-26.
 
-Session 30 slept 15 minutes inside the session waiting for its own test match: it did not know the session closes after 40 minutes (it knew only the tool-call limit), nor that a job starts from a copy of its working tree and wakes a new session when it ends, nor that its unsubmitted changes would be thrown away. The session prompt now states the start time and the three limits (40 minutes, 80 tool calls, 0.25 $) and that the referee waits while the session is open; the system prompt says what a job sees and that its end wakes a session. A session that ends without a submission (abandoned, stopped by a limit, failed) leaves its changes as `refs/darwin/wip-<id>`, never judged. The 40 minutes stay: waiting belongs in jobs, and the limit is reviewed once sessions cut short while doing useful work show up.
+Session 30 slept 15 minutes inside the session waiting for its own test match: it did not know the session closes after 40 minutes (it knew only the tool-call limit), nor that a job starts from a copy of its working tree and wakes a new session when it ends, nor that its unsubmitted changes would be thrown away. The session prompt now states the start time and the three limits (40 minutes, 80 tool calls, 0.25 $) and that the referee waits while the session is open; the system prompt says what a job sees and that its end wakes a session. A session that ends without a submission (`unsubmitted`, stopped by a limit, failed) leaves its changes on the workbench, where the next session starts, and as `refs/darwin/wip-<id>`, never judged (from #32). The 40 minutes stay: waiting belongs in jobs, and the limit is reviewed once sessions cut short while doing useful work show up.
 
 Rejected: raising the limit to 90 minutes, which would only lengthen the waits inside sessions while the referee sits idle; reopening a session when its job ends, which would bring back a context the design keeps fresh on purpose.
 
@@ -235,7 +235,7 @@ Rejected: linking to Lichess only, which gives the visitor the moves without the
 
 ## #31 A match resumes after a restart
 
-Status: active. Date: 2026-12-03.
+Status: active. Date: 2026-12-03. Partly supersedes #22.
 
 The referee played every match from the first game again after a restart of `core`: on 3 December a deploy threw away about five hours of games of experiment 144, about 2,000 of the 3,000 a match can last, while the referee's CPU is the experiment's bottleneck. The referee now appends the games of every SPRT batch to a checkpoint in `data/checkpoints`, named by experiment, candidate commit and opponent commit; a match judged again after a restart reloads them and continues from the next batch, so only the batch in progress is lost. Only whole batches played on the match's own openings, in order, are kept: a torn batch or a file from another book and the match starts over. The file is removed when the verdict is recorded, or when the judgement ends in error, since that experiment is never judged again.
 

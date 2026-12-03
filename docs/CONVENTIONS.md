@@ -76,5 +76,5 @@ Domain terms and their English rendering. Docs, comments and commits use only th
 
 ## Cleanup
 
-- No dead code, no TODO without a reference in `ROADMAP.md`.
+- No dead code, no TODO without a reference in `ROADMAP.md` or `BACKLOG.md`.
 - New code follows these rules; old code is fixed when its area is touched.
