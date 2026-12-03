@@ -3,6 +3,8 @@
 A job runs on a snapshot of the working tree, in its own container without network, with
 a CPU, time and disk ceiling. Its output stays under the data dir and is readable by later
 sessions at /jobs/<id>/out; the agent deletes old outputs itself to stay under the quota.
+A job outlives a restart of core: the next start adopts its container and keeps watching it
+(DECISIONS #32).
 """
 
 import asyncio
@@ -10,6 +12,7 @@ import logging
 import os
 import shutil
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from pathlib import Path
 
 from darwin.config import Settings
@@ -19,7 +22,6 @@ from darwin.referee import docker
 
 log = logging.getLogger(__name__)
 
-MAX_CPUS = 2.0
 MAX_RUNNING = 1
 LOG_TAIL_LINES = 40
 DISK_CHECK_EVERY_S = 30.0
@@ -80,7 +82,8 @@ class Jobs:
                 f"job storage is full ({used:.1f} of {ceiling:g} GB): delete old "
                 "outputs with run_job action delete"
             )
-        job_id = await self.ledger.start_job(experiment_id, command, purpose, MAX_CPUS, hours)
+        cpus = self.settings.job_cpus
+        job_id = await self.ledger.start_job(experiment_id, command, purpose, cpus, hours)
         snapshot = await sandbox.helper(
             self.settings,
             f"""
@@ -105,9 +108,9 @@ ln -s /tmp/target /jobs/{job_id}/src/target
             "--network",
             "none",
             "--cpus",
-            str(MAX_CPUS),
+            str(cpus),
             "--memory",
-            "4g",
+            self.settings.job_memory,
             "--pids-limit",
             "512",
             "--read-only",
@@ -128,10 +131,12 @@ ln -s /tmp/target /jobs/{job_id}/src/target
             "-e",
             "CARGO_TARGET_DIR=/tmp/target",
             "-e",
-            f"OMP_NUM_THREADS={int(MAX_CPUS)}",  # PyTorch and rayon see every core otherwise
+            f"OMP_NUM_THREADS={int(cpus)}",  # PyTorch and rayon see every core otherwise
             "-e",
-            f"RAYON_NUM_THREADS={int(MAX_CPUS)}",
+            f"RAYON_NUM_THREADS={int(cpus)}",
             *docker.labels(self.settings, run_id),
+            "--label",
+            f"{docker.JOB_LABEL}={job_id}",
             "-v",
             f"{base / 'src'}:/job/src",
             "-v",
@@ -147,17 +152,20 @@ ln -s /tmp/target /jobs/{job_id}/src/target
         if started.returncode != 0:
             await self.ledger.finish_job(job_id, "failed", None, started.stderr[-2000:])
             raise JobError(f"job did not start: {started.stderr.strip()[-300:]}")
-        task = asyncio.create_task(self._watch(job_id, run_id, hours, base / "out"))
-        self._watchers.add(task)
-        task.add_done_callback(self._watchers.discard)
+        self._watch_in_background(job_id, run_id, hours * 3600, base / "out")
         return job_id
 
-    async def _watch(self, job_id: int, run_id: str, hours: float, out: Path) -> None:
+    def _watch_in_background(self, job_id: int, run_id: str, seconds: float, out: Path) -> None:
+        task = asyncio.create_task(self._watch(job_id, run_id, seconds, out))
+        self._watchers.add(task)
+        task.add_done_callback(self._watchers.discard)
+
+    async def _watch(self, job_id: int, run_id: str, seconds: float, out: Path) -> None:
         name = f"darwin-job-{job_id}"
         docker_bin = self.settings.docker_bin
         limit = self.settings.job_disk_gb * GB
         try:
-            waiting = asyncio.create_task(docker.run([docker_bin, "wait", name], hours * 3600))
+            waiting = asyncio.create_task(docker.run([docker_bin, "wait", name], max(seconds, 1)))
             killed_for = None
             while not waiting.done():
                 await asyncio.wait({waiting}, timeout=DISK_CHECK_EVERY_S)
@@ -177,12 +185,36 @@ ln -s /tmp/target /jobs/{job_id}/src/target
         except Exception as exc:
             log.exception("job %s watcher failed", job_id)
             await self.ledger.finish_job(job_id, "failed", None, f"watcher error: {exc}")
-        finally:
-            await docker.remove_run_containers(self.settings, run_id)
+        # Not in a finally: when core stops, the watcher is cancelled and the job keeps
+        # running for the next start to adopt.
+        await docker.remove_run_containers(self.settings, run_id)
         await self.on_done(job_id)
 
     async def recover(self) -> None:
-        """Jobs left running by a previous process: their containers are gone or orphaned."""
-        for job in await self.ledger.jobs(running_only=True):
-            await docker.run([self.settings.docker_bin, "rm", "-f", f"darwin-job-{job.id}"], 60)
-            await self.ledger.finish_job(job.id, "killed", None, "orchestrator restarted")
+        """Jobs left running by a previous process: a container still there is adopted and
+        watched for the rest of its time; a job whose container is gone is closed. Job
+        containers the ledger does not know as running are removed."""
+        running = {job.id: job for job in await self.ledger.jobs(running_only=True)}
+        listed = await docker.run(
+            [self.settings.docker_bin, "ps", "-a",
+             "--filter", f"label={docker.INSTANCE_LABEL}={self.settings.instance}",
+             "--filter", f"label={docker.JOB_LABEL}",
+             "--format", f'{{{{.Names}}}} {{{{.Label "{docker.JOB_LABEL}"}}}} '
+                         f'{{{{.Label "{docker.RUN_LABEL}"}}}}'],
+            30,
+        )  # fmt: skip
+        if listed.returncode != 0:
+            raise JobError(f"docker ps failed: {listed.stderr.strip()}")
+        adopted = set()
+        for line in listed.stdout.splitlines():
+            name, job_label, run_id = (line.split() + ["", "", ""])[:3]
+            job = running.get(int(job_label)) if job_label.isdigit() else None
+            if job is None or name != f"darwin-job-{job.id}" or not run_id:
+                await docker.run([self.settings.docker_bin, "rm", "-f", name], 60)
+                continue
+            left = job.max_hours * 3600 - (datetime.now(UTC) - job.created_at).total_seconds()
+            self._watch_in_background(job.id, run_id, left, self.root / str(job.id) / "out")
+            adopted.add(job.id)
+            log.info("job %s adopted after a restart, %.1f hours left", job.id, left / 3600)
+        for job_id in running.keys() - adopted:
+            await self.ledger.finish_job(job_id, "killed", None, "orchestrator restarted")

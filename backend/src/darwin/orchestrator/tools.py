@@ -175,7 +175,7 @@ class SessionTools:
         purpose = " ".join(str(params.get("purpose") or "").split())
         if not purpose:
             raise ToolError("start needs a purpose: one sentence on what the job is for")
-        hours = min(float(params.get("hours") or 1.0), 12.0)
+        hours = min(float(params.get("hours") or 1.0), self.settings.job_max_hours)
         try:
             job_id = await self.jobs.start(
                 self.experiment_id, command, purpose[:MAX_PURPOSE], hours

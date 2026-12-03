@@ -23,7 +23,7 @@ from darwin.ledger import models as m
 from darwin.ledger.commentary import Subject
 from darwin.ledger.store import Ledger
 from darwin.orchestrator.budget import day_start
-from darwin.orchestrator.prompts import SYSTEM as AGENT_SYSTEM
+from darwin.orchestrator.prompts import system_prompt
 from darwin.referee import analysis
 
 log = logging.getLogger(__name__)
@@ -152,7 +152,7 @@ class CommentaryWorker:
 
     def memory_texts(self) -> dict[str, str]:
         """The agent's strategy, notes and instructions as the site shows them now."""
-        mind = read_mind(self.settings.data_dir, AGENT_SYSTEM)
+        mind = read_mind(self.settings.data_dir, system_prompt(self.settings))
         return {
             records.STRATEGY: mind["strategy"],
             records.NOTES: mind["notes"],

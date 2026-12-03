@@ -15,7 +15,7 @@ from darwin.api.mind import read_changelog, read_mind
 from darwin.config import get_settings
 from darwin.ledger import commentary, history, lichess_history, sessions
 from darwin.ledger.store import Ledger
-from darwin.orchestrator.prompts import SYSTEM
+from darwin.orchestrator.prompts import system_prompt
 
 router = APIRouter(prefix="/api")
 
@@ -181,7 +181,9 @@ async def code_diff(
 async def mind(request: Request) -> dict[str, Any]:
     """The memory files and the instructions as written, each with the Italian of this very
     version when it has been translated (`*_it`, else null)."""
-    found = await asyncio.to_thread(read_mind, get_settings().data_dir, SYSTEM)
+    found = await asyncio.to_thread(
+        read_mind, get_settings().data_dir, system_prompt(get_settings())
+    )
     italian = await history.memory_translations(
         _ledger(request),
         {

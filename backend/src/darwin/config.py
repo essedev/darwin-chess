@@ -102,6 +102,11 @@ class Settings(BaseSettings):
     # token, so it does not learn the name from Lichess.
     lichess_account: str = "darwin-chess-bot"
 
+    # The agent's jobs (self-play, training): CPUs and memory each, and the longest one may
+    # run. Sized for work that takes days in a chain of jobs (DECISIONS #32).
+    job_cpus: float = 4.0
+    job_memory: str = "4g"
+    job_max_hours: float = 24.0
     # Disk for job outputs (data/jobs): a ceiling per job and for all of them.
     job_disk_gb: float = 10.0
     jobs_disk_gb: float = 40.0

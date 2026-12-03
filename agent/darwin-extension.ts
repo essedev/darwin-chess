@@ -192,7 +192,9 @@ export default function (pi: ExtensionAPI) {
 							"What the job is for, in one plain sentence a reader of the public site understands, e.g. \"Self-play games to tune the evaluation weights\" (start only, required)",
 					}),
 				),
-				hours: Type.Optional(Type.Number({ minimum: 0.1, maximum: 12 })),
+				hours: Type.Optional(
+					Type.Number({ minimum: 0.1, description: "Time limit in hours; capped at the job ceiling in your prompt" }),
+				),
 			}),
 		),
 	);

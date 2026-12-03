@@ -1,7 +1,9 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 
+from darwin.config import Settings
 from darwin.ledger import models as m
+from darwin.orchestrator import prompts
 from darwin.orchestrator.prompts import SessionContext, session_prompt
 from darwin.referee.judge import Phase
 
@@ -83,3 +85,12 @@ def test_a_failed_job_comes_with_its_purpose_and_why_it_failed() -> None:
         "`python3 selfplay.py`" in prompt
     )
     assert "- job 1: done, no purpose given: `python3 train.py`" in prompt
+
+
+def test_the_system_prompt_states_this_deployment_job_limits() -> None:
+    text = prompts.system_prompt(
+        Settings(job_cpus=3, job_memory="6g", job_max_hours=36, job_disk_gb=5, jobs_disk_gb=20)
+    )
+    assert "3 CPUs, 6 GB of RAM, up to 36 hours each" in text
+    assert "(5 GB each, 20 GB in total)" in text
+    assert "<job_" not in text and "<jobs_" not in text

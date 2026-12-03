@@ -10,6 +10,7 @@ from darwin.config import Settings
 from darwin.ledger.store import Ledger
 from darwin.orchestrator import jobs as jobs_module
 from darwin.orchestrator.jobs import JobError, Jobs
+from darwin.referee import docker
 from darwin.referee.judge import Phase
 
 pytestmark = pytest.mark.docker
@@ -39,6 +40,7 @@ def settings_for(tmp_path: Path, job_disk_gb: float = 10.0, jobs_disk_gb: float 
         mirror_dir=tmp_path / "mirror.git",
         job_disk_gb=job_disk_gb,
         jobs_disk_gb=jobs_disk_gb,
+        instance=f"test-{tmp_path.name}",  # recovery must not touch anyone else's jobs
     )
 
 
@@ -98,7 +100,8 @@ async def test_outputs_count_against_storage_and_can_be_deleted(
         "head -c 2000000 /dev/zero > /job/out/data",
     )
     out = settings.data_dir / "jobs" / str(job_id) / "out"
-    assert (out / "threads").read_text().split() == ["2", "2", "2"]
+    cpus = str(int(settings.job_cpus))
+    assert (out / "threads").read_text().split() == [cpus, cpus, cpus]
     used, _ = await jobs.storage()
     assert used > 0.0018
     assert await jobs.delete(job_id) > 0.0018
@@ -114,6 +117,41 @@ async def test_a_full_storage_refuses_new_jobs(tmp_path: Path, ledger: Ledger) -
     jobs = Jobs(settings, ledger, on_done=ignore)
     with pytest.raises(JobError, match="storage is full"):
         await jobs.start(await started_experiment(ledger), "true", "A test job", hours=0.1)
+
+
+async def test_a_job_outlives_a_restart_of_core(
+    tmp_path: Path, ledger: Ledger, images: None
+) -> None:
+    settings = settings_for(tmp_path)
+    before = Jobs(settings, ledger, on_done=ignore)
+    job_id = await before.start(
+        await started_experiment(ledger), "sleep 4; touch /job/out/finished", "A job", hours=0.05
+    )
+    # core stops: its watcher is cancelled, the startup cleanup runs, a new process recovers.
+    for watcher in list(before._watchers):
+        watcher.cancel()
+    await asyncio.gather(*before._watchers, return_exceptions=True)
+    await docker.remove_instance_containers(settings)
+    finished = asyncio.Event()
+
+    async def done(_job_id: int) -> None:
+        finished.set()
+
+    await Jobs(settings, ledger, on_done=done).recover()
+    await asyncio.wait_for(finished.wait(), 60)
+    [job] = await ledger.jobs()
+    assert (job.id, job.status) == (job_id, "done"), job.log_tail
+    assert (settings.data_dir / "jobs" / str(job_id) / "out" / "finished").exists()
+
+
+async def test_a_running_job_without_its_container_is_closed_at_startup(
+    tmp_path: Path, ledger: Ledger
+) -> None:
+    settings = settings_for(tmp_path)
+    await ledger.start_job(await started_experiment(ledger), "true", "A job", 1.0, 1.0)
+    await Jobs(settings, ledger, on_done=ignore).recover()
+    [job] = await ledger.jobs()
+    assert (job.status, job.log_tail) == ("killed", "orchestrator restarted")
 
 
 async def ignore(_job_id: int) -> None:

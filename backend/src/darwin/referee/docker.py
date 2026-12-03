@@ -18,6 +18,8 @@ log = logging.getLogger(__name__)
 
 RUN_LABEL = "darwin.run"
 INSTANCE_LABEL = "darwin.instance"  # which core started it: a restart cleans up its own
+# The agent's jobs carry their id: they outlive a restart of core, which picks them up again.
+JOB_LABEL = "darwin.job"
 
 
 def labels(settings: Settings, run_id: str) -> list[str]:
@@ -90,15 +92,17 @@ async def remove_run_containers(settings: Settings, run_id: str) -> None:
 
 async def remove_instance_containers(settings: Settings) -> int:
     """Everything a previous run of this instance left behind (it crashed or was stopped
-    mid-match): arenas, engines, sandboxes, builds. Returns how many were removed."""
+    mid-match): arenas, engines, sandboxes, builds. Jobs are left running: the next start
+    adopts them. Returns how many were removed."""
     listed = await run(
-        [settings.docker_bin, "ps", "-aq", "--filter",
-         f"label={INSTANCE_LABEL}={settings.instance}"],
+        [settings.docker_bin, "ps", "-a", "--filter",
+         f"label={INSTANCE_LABEL}={settings.instance}",
+         "--format", f'{{{{.ID}}}} {{{{.Label "{JOB_LABEL}"}}}}'],
         30,
     )  # fmt: skip
     if listed.returncode != 0:
         raise RefereeError(f"docker ps failed: {listed.stderr.strip()}")
-    ids = listed.stdout.split()
+    ids = [line.split()[0] for line in listed.stdout.splitlines() if len(line.split()) == 1]
     if ids:
         removed = await run([settings.docker_bin, "rm", "-f", *ids], 120)
         if removed.returncode != 0 and not only_going(removed.stderr):

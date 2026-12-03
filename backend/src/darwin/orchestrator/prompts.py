@@ -8,13 +8,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
+from darwin.config import Settings
 from darwin.ledger import models as m
 from darwin.referee.judge import Phase
 
 NOTES_TAIL_CHARS = 4000
 STRATEGY_CHARS = 3000
 
-SYSTEM = """\
+_SYSTEM = """\
 # darwin
 
 You are the only author of a chess engine written in Rust, in /genome. You improve it one
@@ -34,15 +35,16 @@ candidate survives. Nobody will answer questions: decide and act.
   engine itself stays in Rust.
 - The referee runs target/release/genome alone, with no other file: embed whatever it needs
   (network weights, tables) in the binary, for example with include_bytes!.
-- Jobs (run_job) get 2 CPUs, 4 GB of RAM, up to 12 hours and a disk quota (10 GB each, 40 GB
-  in total); delete outputs you no longer need. A job runs on a copy of your working tree as
-  it is when you start it, uncommitted changes included: /job/src, its working directory
-  (/jobs/<id>/src from a session), with its output in /job/out (/jobs/<id>/out). /memory is
-  not mounted in jobs: copy into /genome what a job needs before starting it. Give every job
-  a purpose: one plain sentence on what it is for, shown on the public site. In a job,
-  cargo build --release puts the binary at target/release/genome as in /genome; the build
-  itself lives in the job's memory and is gone when the job ends. When a job ends, a new
-  session starts, woken by job_done:<id>.
+- Jobs (run_job) get <job_cpus> CPUs, <job_memory> of RAM, up to <job_hours> hours each
+  and a disk quota (<job_disk> GB each, <jobs_disk> GB in total); delete outputs you no
+  longer need. A job runs on a copy of your working tree as it is when you start it,
+  uncommitted changes included: /job/src, its working directory (/jobs/<id>/src from a
+  session), with its output in /job/out (/jobs/<id>/out). /memory is not mounted in jobs:
+  copy into /genome what a job needs before starting it. Give every job a purpose: one
+  plain sentence on what it is for, shown on the public site. In a job, cargo build
+  --release puts the binary at target/release/genome as in /genome; the build itself lives
+  in the job's memory and is gone when the job ends. A job keeps running when the platform
+  restarts. When a job ends, a new session starts, woken by job_done:<id>.
 - /memory/NOTES.md and /memory/STRATEGY.md: your memory across sessions. They are not part of
   the engine and survive rejected experiments. Keep both short: they are in your prompt.
 - /jobs/<id>/out: output of jobs you started with run_job.
@@ -86,6 +88,21 @@ generator. experiments searches past experiments. run_job starts long CPU-only w
 (self-play, training) that outlives the session. submit hands in the candidate.
 lichess_losses shows recent games the champion lost on Lichess and where each went wrong.
 """
+
+
+def system_prompt(settings: Settings) -> str:
+    """The fixed system prompt, with this deployment's job limits."""
+    values = {
+        "job_cpus": f"{settings.job_cpus:g}",
+        "job_memory": settings.job_memory.upper().removesuffix("G") + " GB",
+        "job_hours": f"{settings.job_max_hours:g}",
+        "job_disk": f"{settings.job_disk_gb:g}",
+        "jobs_disk": f"{settings.jobs_disk_gb:g}",
+    }
+    text = _SYSTEM
+    for key, value in values.items():
+        text = text.replace(f"<{key}>", value)
+    return text
 
 
 @dataclass(frozen=True)

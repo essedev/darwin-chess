@@ -16,7 +16,7 @@ from darwin.api.mind import MAX_MEMORY_BYTES
 from darwin.config import get_settings
 from darwin.ledger import commentary, lichess
 from darwin.ledger.store import Ledger
-from darwin.orchestrator.prompts import SYSTEM
+from darwin.orchestrator.prompts import system_prompt
 from darwin.referee.judge import Phase, Verdict
 from darwin.referee.match import MatchResult
 from darwin.referee.models import GameRecord, Gate, GateResult, Termination
@@ -250,7 +250,7 @@ def test_mind_refuses_a_linked_memory_file(client: TestClient, lab: Lab) -> None
     body = client.get("/api/mind").json()
     assert body["strategy"] == "Search first.\n"
     assert body["notes"] == ""  # NOTES.md links outside the memory folder
-    assert body["system_prompt"] == SYSTEM
+    assert body["system_prompt"] == system_prompt(get_settings())
     assert body["updated_at"] is not None
 
     notes = lab.data_dir / "agent" / "memory" / "NOTES.md"

@@ -93,7 +93,7 @@ class SessionRunner:
             )
             system = s.data_dir / "agent" / "system-prompt.md"
             system.parent.mkdir(parents=True, exist_ok=True)
-            system.write_text(prompts.SYSTEM)
+            system.write_text(prompts.system_prompt(s))
             pi = PiProcess(
                 s,
                 system_prompt=system,
