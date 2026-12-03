@@ -21,6 +21,9 @@ class FakeSandbox:
     async def diff_stat(self, base: str, head: str) -> dict[str, Any]:
         return {"files": 1}
 
+    async def merge_base(self, a: str, b: str) -> str:
+        return b
+
 
 async def archive(settings: Settings, sha: str, name: str) -> None:
     return None

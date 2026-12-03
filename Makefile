@@ -95,6 +95,10 @@ deploy: ## Copy the code to the server and restart without interrupting the sess
 		./ $(DEPLOY_HOST):$(DEPLOY_DIR)/
 	ssh -o BatchMode=yes $(DEPLOY_HOST) 'cd $(DEPLOY_DIR) && PATH=/usr/local/bin:$$PATH ONLY=$(only) scripts/restart-drained.sh'
 
+reflect: ## Ask the server for a reflection out of turn: the agent rewrites its strategy at the next session
+	@test -n "$(DEPLOY_HOST)" || { echo "set DEPLOY_HOST in Makefile.local"; exit 1; }
+	ssh -o BatchMode=yes $(DEPLOY_HOST) 'mkdir -p $(DEPLOY_DIR)/data/control && touch $(DEPLOY_DIR)/data/control/reflect'
+
 restart-drained: ## On the Compose host: build, drain core, restart core and api
 	scripts/restart-drained.sh
 

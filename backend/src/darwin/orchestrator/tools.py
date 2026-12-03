@@ -109,14 +109,17 @@ class SessionTools:
         message = f"exp-{self.experiment_id}: {hypothesis}"[:500]
         sha = await self.sandbox.commit_all(message, self.base_commit)
         if sha is None:
-            raise ToolError("Nothing changed in /genome: there is nothing to submit.")
-        stat = await self.sandbox.diff_stat(self.base_commit, sha)
+            raise ToolError("Your workbench is the champion: there is nothing to submit.")
+        # The workbench may sit on an older champion (moving it conflicted): the candidate is
+        # what it adds to the last champion it contains, replayed by the referee if needed.
+        base = await self.sandbox.merge_base(sha, self.base_commit)
+        stat = await self.sandbox.diff_stat(base, sha)
         if not stat.get("files"):
-            # Commits that end where the base is: judging it would only play the champion
+            # Commits that end where the champion is: judging it would only play the champion
             # against itself for hours.
-            raise ToolError("Your tree is identical to the base: change the engine first.")
+            raise ToolError("Your tree is identical to the champion: change the engine first.")
         await sandbox.archive(self.settings, sha, f"exp-{self.experiment_id}")
-        await self.ledger.set_submission(self.experiment_id, hypothesis, sha, stat)
+        await self.ledger.set_submission(self.experiment_id, hypothesis, sha, stat, base)
         self._notify("hypothesis", self.experiment_id)
         lesson = str(params.get("lesson_for_previous") or "").strip()
         if lesson and self.previous_experiment_id is not None:
@@ -125,7 +128,8 @@ class SessionTools:
         self.submitted = sha
         return (
             f"Submitted {sha[:12]} ({stat}). The referee is judging it; you will see the "
-            "verdict next session. This session is over: stop now."
+            "verdict in a later session. Your workbench stays on this commit. This session is "
+            "over: stop now."
         )
 
     async def experiments(self, params: dict[str, Any]) -> str:

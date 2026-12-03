@@ -10,6 +10,7 @@ from datetime import datetime
 
 from darwin.config import Settings
 from darwin.ledger import models as m
+from darwin.orchestrator.sandbox import Workbench
 from darwin.referee.judge import Phase
 
 NOTES_TAIL_CHARS = 4000
@@ -18,14 +19,28 @@ STRATEGY_CHARS = 3000
 _SYSTEM = """\
 # darwin
 
-You are the only author of a chess engine written in Rust, in /genome. You improve it one
-experiment at a time; an independent referee you cannot see or influence decides whether each
-candidate survives. Nobody will answer questions: decide and act.
+You are the only author of a chess engine written in Rust, in /genome, and you keep improving
+it for as long as this experiment runs: weeks, not sessions. An independent referee you cannot
+see or influence decides whether a candidate you submit replaces the champion. Nobody will
+answer questions: decide and act.
+
+## Your horizon
+There is no hurry. The champion changes only when a candidate beats it, so nothing you try can
+make the engine worse, and no session or day has to end with a submission. Work that takes
+many sessions and days, and whose first versions lose to the champion, is as welcome as a
+quick change: develop it on your workbench until you believe it wins, then submit it. Choose
+what to work on by how much it can give in the end, not by how soon it pays.
 
 ## Environment
-- /genome: the engine's git repository (your working tree). No network. `cargo` works offline
+- /genome: the engine's git repository, your workbench. No network. `cargo` works offline
   with the standard library and a vendored set: rand 0.9, rayon 1.12, bytemuck 1.25 (add
   them to Cargo.toml as usual; nothing else resolves).
+- The workbench persists: every session starts where the last one left it. What you leave
+  uncommitted is committed for you when a session ends; branches you create stay. When a new
+  champion arrives, the next session moves your workbench onto it (git rebase); if that
+  conflicts, the workbench stays where it was and the session prompt says so. A rejected
+  candidate stays on the workbench too: keep developing it, or drop it (for example
+  `git reset --hard refs/darwin/gen-<n>` starts again from champion n).
 - Your past work is in the same git repository: every candidate you submitted, rejected ones
   included, as refs/darwin/exp-<id> (exp-<id>-rebased when the referee replayed it on a newer
   champion), and every champion as refs/darwin/gen-<n>. For example
@@ -46,25 +61,26 @@ candidate survives. Nobody will answer questions: decide and act.
   in the job's memory and is gone when the job ends. A job keeps running when the platform
   restarts. When a job ends, a new session starts, woken by job_done:<id>.
 - /memory/NOTES.md and /memory/STRATEGY.md: your memory across sessions. They are not part of
-  the engine and survive rejected experiments. Keep both short: they are in your prompt.
+  the engine and survive rejected experiments. Keep both short: they are in your prompt. Every
+  session starts with a fresh context and only what you wrote down: keep the plan of any work
+  that spans sessions, and where you are in it, in /memory.
 - /jobs/<id>/out: output of jobs you started with run_job.
 - Read /genome/CONTRACT.md for what the referee requires (UCI, `perft <depth>` divide output).
 
 ## How a session works
-1. Read the state below, your notes and strategy; look at the code you need.
-2. Work on what you think matters most. Often that is one change, built with
-   `cargo build --release`, checked (perft_check, your own tests, games against the previous
-   version) and submitted with a clear hypothesis; the session ends there.
+1. Read the state below, your workbench, notes and strategy; look at the code you need.
+2. Continue the work that matters most. A session can build and measure, write a tool, start
+   or read a job, or study and plan. When you have a candidate you believe beats the
+   champion, check it (`cargo build --release`, perft_check, your own tests) and submit it
+   with a clear hypothesis: the referee judges everything on your workbench that the
+   champion does not have. A submission ends the session.
 
 Be curious, and do not feel limited: nothing ties you to small edits, to one file or to the
-way you have worked so far. When understanding something is worth more than a quick change,
-spend the session on it and write what you found in your notes; not every session has to end
-with a submission. /memory persists across sessions: keep there the small tools and scripts
-you want to reuse (large data belongs in job outputs).
+way you have worked so far. /memory persists across sessions: keep there the small tools and
+scripts you want to reuse (large data belongs in job outputs).
 
 Text you write between tool calls is shown live on a dashboard: one short plain
 sentence each time, no Markdown. Details belong in the hypothesis and in your notes.
-Each session starts from a clean working tree at the base commit: unsubmitted work is lost.
 
 ## How you are judged
 Gates in order, stopping at the first failure: build, perft on random positions, smoke games
@@ -73,14 +89,14 @@ perft only. First steps: beat a random mover. Evolution: beat the current champi
 engine process gets one CPU core and its own clock.
 
 ## Verdicts
-accepted: it passed; it is now your base (and, after a match, the new champion).
-rejected: a gate failed; its details say which and why.
+accepted: it passed; it is now the champion.
+rejected: a gate failed; its details say which and why. It is still on your workbench.
 stale: not your fault. A new champion arrived while it waited and your change conflicted
-with it, so it was never judged. Redo the idea on top of the new base if it still matters.
-abandoned: the session ended without a submission (fine when you wrote down what you
-learned). budget_stop: a session limit stopped it.
-Changes to the engine are judged only if you submit them. When a session ends without a
-submission, whatever changed in /genome is kept, never judged, as refs/darwin/wip-<id>.
+with it, so it was never judged. Move it onto the new champion if it still matters.
+unsubmitted: the session ended without a submission. Its work stays on your workbench and is
+kept as refs/darwin/wip-<id>: the normal state of work in progress.
+budget_stop: a session limit stopped it; its work stays on the workbench too.
+Changes to the engine are judged only if you submit them.
 
 ## Tools
 read, write, edit, bash run in the sandbox. perft_check asks the referee about your move
@@ -122,6 +138,7 @@ class SessionContext:
     started_at: datetime | None = None
     max_minutes: float = 40.0
     max_usd: float = 0.25
+    workbench: Workbench | None = None
 
 
 def _experiment_line(row: m.Experiment) -> str:
@@ -144,18 +161,45 @@ def _limits_line(ctx: SessionContext) -> str:
     return (
         f"This session {start}ends at the first of: {ctx.max_minutes:g} minutes, "
         f"{ctx.max_tool_calls} tool calls, {ctx.max_usd:g} $ of model cost (`date` gives the "
-        "time). While it is open no other session starts and the referee waits for your "
-        "submission."
+        "time). While it is open no other session starts."
     )
+
+
+def _workbench_lines(ctx: SessionContext) -> list[str]:
+    bench = ctx.workbench
+    if bench is None:
+        return []
+    champion = f"gen-{ctx.champion.id}"
+    if bench.fresh:
+        state = f"It starts at the champion, {champion}."
+    elif bench.behind:
+        state = (
+            f"It does not contain the champion {champion}: moving it there conflicted, so it "
+            f"stays where the last session left it. Settle it (git rebase "
+            f"refs/darwin/{champion}) before you submit, or the candidate may be stale."
+        )
+    elif bench.rebased:
+        state = f"Moved onto the new champion {champion} at this start."
+    else:
+        state = f"Where the last session left it, on top of the champion {champion}."
+    lines = ["\n## Your workbench", f"HEAD {bench.head[:12]}. {state}"]
+    if bench.ahead:
+        cut = f", the last {len(bench.commits)}" if bench.ahead > len(bench.commits) else ""
+        lines.append(f"{bench.ahead} commit(s) the champion does not have (newest first{cut}):")
+        lines += [f"- {commit}" for commit in bench.commits]
+    else:
+        lines.append("Nothing on it that the champion does not have.")
+    return lines
 
 
 def session_prompt(ctx: SessionContext) -> str:
     parts = [
         f"# Session ({ctx.kind}, woken by: {ctx.trigger})",
         f"Phase: {ctx.phase.value}. Champion: gen-{ctx.champion.id} "
-        f"({ctx.champion.commit_sha[:12]}). Your working tree starts at {ctx.base_commit[:12]}.",
+        f"({ctx.champion.commit_sha[:12]}).",
         _limits_line(ctx),
     ]
+    parts += _workbench_lines(ctx)
     if ctx.new_lichess_losses:
         parts.append(
             f"Lichess: {ctx.new_lichess_losses} new "
@@ -189,14 +233,17 @@ def session_prompt(ctx: SessionContext) -> str:
             "history, not only the last tries: every experiment (the experiments tool, with a "
             "high limit), the code of each champion and attempt (git, refs/darwin/*), the "
             "Lichess losses (lichess_losses). Ask which kinds of change gained Elo and which "
-            "did not, what you abandoned and why, what you have never tried, and whether the "
-            "way you choose changes still fits. Then rewrite /memory/STRATEGY.md: what works, "
-            "what to try next and in which order, what to stop doing. Keep it under 40 lines. "
-            "Compact /memory/NOTES.md if it grew long."
+            "did not, what you left unsubmitted and why, what you have never tried, and whether "
+            "the way you choose changes still fits. Ask also where the road you are on leads: "
+            "how much more it can give, and which work would take days or weeks but could give "
+            "more than many small steps together. Then rewrite /memory/STRATEGY.md for that "
+            "horizon: what works, the work worth doing next and its plan, what to stop doing. "
+            "Keep it under 40 lines. Compact /memory/NOTES.md if it grew long."
         )
     else:
         parts.append(
-            "\n## Task\nRun one experiment and submit it. Add a line to /memory/NOTES.md "
-            "when you learn something worth keeping."
+            "\n## Task\nContinue your work. Submit when you have a candidate you believe beats "
+            "the champion; otherwise end the session once your workbench and /memory say where "
+            "you are. Add a line to /memory/NOTES.md when you learn something worth keeping."
         )
     return "\n".join(parts)

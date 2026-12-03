@@ -15,7 +15,7 @@ from darwin.orchestrator import events as payloads
 from darwin.orchestrator import memory, prompts, sandbox
 from darwin.orchestrator.jobs import Jobs
 from darwin.orchestrator.pi import PiError, PiProcess
-from darwin.orchestrator.sandbox import Sandbox
+from darwin.orchestrator.sandbox import WORKBENCH_REF, Sandbox, Workbench
 from darwin.orchestrator.tools import SessionTools, ToolRouter
 
 log = logging.getLogger(__name__)
@@ -27,7 +27,7 @@ LOSSES_COUNTED = 1000  # a cap on the count, far above what one session's gap ca
 class Outcome:
     experiment_id: int
     submitted: str | None
-    status: str  # "judging", "reflected", "abandoned", "budget_stop", "error"
+    status: str  # "judging", "reflected", "unsubmitted", "budget_stop", "error"
     cost_usd: float
 
 
@@ -70,10 +70,11 @@ class SessionRunner:
         )
         token = self.router.register(tools)
         pi: PiProcess | None = None
+        workbench: Workbench | None = None
         cost = 0.0
         try:
             await box.start()
-            await box.reset_to(state.base_commit)
+            workbench = await box.open_workbench(state.base_commit)
             ctx = prompts.SessionContext(
                 kind=kind,
                 trigger=trigger,
@@ -90,6 +91,7 @@ class SessionRunner:
                 started_at=datetime.now(UTC),
                 max_minutes=s.session_max_minutes,
                 max_usd=s.session_max_usd,
+                workbench=workbench,
             )
             system = s.data_dir / "agent" / "system-prompt.md"
             system.parent.mkdir(parents=True, exist_ok=True)
@@ -136,28 +138,40 @@ class SessionRunner:
             self.router.unregister(token)
             if pi is not None:
                 await pi.close()
-            if tools.submitted is None and kind == "iteration":
-                await self._keep_unsubmitted(box, experiment_id, state.base_commit)
+            if workbench is not None:
+                await self._leave_workbench(box, kind, experiment_id, workbench, tools.submitted)
             await box.stop()
             await memory.keep(s, f"exp-{experiment_id}: after the {kind} session")
         if tools.submitted is not None:
             return Outcome(experiment_id, tools.submitted, "judging", cost)
-        status = "reflected" if kind == "reflection" else "abandoned"
+        status = "reflected" if kind == "reflection" else "unsubmitted"
         await self.ledger.finish_experiment(experiment_id, status)
         return Outcome(experiment_id, None, status, cost)
 
-    async def _keep_unsubmitted(self, box: Sandbox, experiment_id: int, base: str) -> None:
-        """A session that ends without a submission (abandoned, stopped by a limit, failed)
-        leaves its changes as refs/darwin/wip-<id>: never judged, but the next sessions can
-        pick the work up instead of redoing it. Best effort: it never fails the session."""
+    async def _leave_workbench(
+        self, box: Sandbox, kind: str, experiment_id: int, start: Workbench, submitted: str | None
+    ) -> None:
+        """Where the next session starts (DECISIONS #32). An iteration's work stays on the
+        workbench whatever its end: what it did not submit is committed for it and kept as
+        refs/darwin/wip-<id> too. A reflection leaves the workbench as it found it. Best
+        effort: it never fails the session."""
         try:
-            sha = await box.commit_all(f"wip-{experiment_id}: unsubmitted, never judged", base)
-            if sha is None or not (await box.diff_stat(base, sha)).get("files"):
+            if kind != "iteration":
+                await box.discard_changes()
                 return
-            await sandbox.archive(self.settings, sha, f"wip-{experiment_id}")
-            log.info("session %s: unsubmitted work kept as wip-%s", experiment_id, experiment_id)
+            head = submitted
+            if head is None:
+                message = f"wip-{experiment_id}: unsubmitted, never judged"
+                head = await box.commit_all(message, start.head) or start.head
+                changed = head != start.head and (await box.diff_stat(start.head, head))["files"]
+                if changed:
+                    await sandbox.archive(self.settings, head, f"wip-{experiment_id}")
+                    log.info("session %s: work kept as wip-%s", experiment_id, experiment_id)
+            else:
+                head = await box.head()  # the candidate, unless the agent moved on after it
+            await sandbox.archive(self.settings, head, WORKBENCH_REF)
         except Exception:
-            log.exception("session %s: could not keep the unsubmitted work", experiment_id)
+            log.exception("session %s: could not keep the workbench", experiment_id)
 
     async def _memory(self, box: Sandbox, name: str) -> str:
         """Read through the sandbox: the file is the agent's, it could be a link to anywhere."""

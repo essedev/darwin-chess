@@ -48,6 +48,7 @@ STARTED = {"games": 0, "wins": 0, "draws": 0, "losses": 0, "llr": 0.0, "bounds":
 SEED_MEMORY = Path(__file__).resolve().parents[4] / "seed"
 RETRY_AFTER_FAILURE_S = 120.0
 MAX_WAITING = 1
+REFLECT_FILE = "reflect"
 RATING_PAIRS = 20
 RATING_TC = "8+0.08"
 
@@ -216,8 +217,11 @@ class Orchestrator:
             await self._wait_for_budget()
             if self.draining.is_set():
                 return  # a session in progress has ended: none starts
-            trigger = self.triggers.pop(0) if self.triggers else "continue"
-            reflect = (
+            asked = self._reflection_asked()
+            # An asked reflection leaves the waiting event, if any, to wake the next session.
+            waiting = self.triggers.pop(0) if self.triggers and not asked else "continue"
+            trigger = "asked" if asked else waiting
+            reflect = asked or (
                 await self.ledger.iterations_since_reflection() >= self.settings.reflection_every
             )
             outcome = await self.sessions.run(
@@ -229,10 +233,21 @@ class Orchestrator:
             if outcome.submitted is not None:
                 self.queue.put_nowait(outcome.experiment_id)
                 self.commentary.after_submit(outcome.experiment_id)  # never raises
-            elif outcome.status in {"error", "budget_stop", "abandoned"} and (
+            elif outcome.status in {"error", "budget_stop", "unsubmitted"} and (
                 max_sessions is None or sessions < max_sessions
             ):
                 await asyncio.sleep(RETRY_AFTER_FAILURE_S)
+
+    def _reflection_asked(self) -> bool:
+        """A reflection out of turn, asked by the host with `make reflect` (a file in the
+        control folder, like the drain): after a change to how the agent works, its strategy
+        is rewritten at once instead of up to ten iterations later. Consumed here."""
+        asked = self.drain.dir / REFLECT_FILE
+        if not asked.exists():
+            return False
+        asked.unlink(missing_ok=True)
+        log.info("reflection asked by the host")
+        return True
 
     async def _wait_for_room(self) -> None:
         """Working while the referee judges pays off only in evolution, where most candidates

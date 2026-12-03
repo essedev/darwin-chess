@@ -17,6 +17,7 @@ from sqlalchemy import select
 from darwin.config import Settings
 from darwin.ledger import models as m
 from darwin.ledger.store import Ledger
+from darwin.orchestrator import loop as loop_module
 from darwin.orchestrator.loop import Orchestrator
 from darwin.referee.judge import Phase, Verdict
 from darwin.referee.models import Gate, GateResult
@@ -232,7 +233,7 @@ async def test_a_scripted_session_reaches_a_verdict(
     refused = next(
         e.payload for e in events if e.kind == "tool_result" and e.payload["tool"] == "submit"
     )
-    assert refused["error"] and "identical to the base" in refused["text"]
+    assert refused["error"] and "identical to the champion" in refused["text"]
     results = {e.payload["tool"]: e.payload for e in events if e.kind == "tool_result"}
     assert "Protocol problem" in results["perft_check"]["text"]
     assert len(calls) == len(SCRIPT) and all(c.cost_usd > 0 for c in calls)
@@ -272,6 +273,35 @@ async def test_work_left_unsubmitted_is_kept_as_a_wip_ref(
         await Orchestrator(settings, ledger).run(max_sessions=1)
 
     (experiment,) = await ledger.recent_experiments(1)
-    assert experiment.status == "abandoned"
+    assert experiment.status == "unsubmitted"
     shown = mirror_show(settings.mirror_dir, f"refs/darwin/wip-{experiment.id}:src/idea.rs")
     assert shown == "// half done\n"
+
+
+async def test_the_next_session_starts_from_the_workbench(
+    tmp_path: Path, genome: Path, ledger: Ledger, images: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(loop_module, "RETRY_AFTER_FAILURE_S", 0.0)
+    script: list[dict[str, Any]] = [
+        {"tool": "bash", "args": {"command": "cat src/idea.rs; echo '// more' >> src/idea.rs"}},
+        {"text": "Not ready yet, stopping without a submission."},
+    ]
+    async with scripted_llm(script) as (port, seen):
+        settings = scripted_settings(tmp_path, genome, port)
+        await ledger.seed(genome_gen0(genome))
+        await Orchestrator(settings, ledger).run(max_sessions=2)
+
+    second, first = await ledger.recent_experiments(2)
+    assert (first.status, second.status) == ("unsubmitted", "unsubmitted")
+    async with ledger.session() as s:
+        results = [
+            e.payload["text"]
+            for e in (await s.scalars(select(m.AgentEvent).order_by(m.AgentEvent.id))).all()
+            if e.kind == "tool_result" and e.experiment_id == second.id
+        ]
+    assert results and "// more" in results[0]  # what the first session left
+    prompts = [json.dumps(body["messages"]) for body in seen]
+    assert "It starts at the champion, gen-0." in prompts[0]
+    assert f"wip-{first.id}: unsubmitted, never judged" in prompts[-1]
+    shown = mirror_show(settings.mirror_dir, "refs/darwin/workbench:src/idea.rs")
+    assert shown == "// more\n// more\n"

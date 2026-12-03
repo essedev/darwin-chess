@@ -20,13 +20,14 @@ An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine 
 - `make run-core` (experiment), `make run-sessions n=3` (trial sessions): they need `DARWIN_LLM_API_KEY` and `make genome-init`
 - `make up` / `make down`: production in Compose (`core` + `api`), with `.env` from `.env.example`
 - `make deploy`: updates the server without interrupting the agent's session or the Lichess game in progress (drains `core`, then restarts). The target comes from `DEPLOY_HOST` (an ssh host) and `DEPLOY_DIR` in the untracked `Makefile.local`. `make deploy only=api` when only the site changed: restarts `api` and leaves `core` working. Never `docker compose up` by hand while it works
+- `make reflect`: asks the server for a reflection at the next session (after changing how the agent works)
 - `make lab-build`, `make genome-init` (creates `gen-0` from `seed/`, refuses if `genome/` exists)
 - `make images` (sandbox, arena, anchors, test engines): needed before `make test`, which also runs the tests with real containers (marker `docker`, about a minute); `make test-unit` skips them
 
 ## Project rules
 
 - **The trust boundary is never crossed**: no referee code in the sandbox, no genome binaries run on the host, the referee does not import from `orchestrator` or `api`. Anything that weakens isolation is discussed first.
-- **The genome belongs to the agent**: do not edit `genome/` by hand. To change what a new genome receives, edit `seed/`.
+- **The genome belongs to the agent**: do not edit `genome/` by hand. To change what a new genome receives, edit `seed/`. Its HEAD is the agent's workbench and persists between sessions (`refs/darwin/workbench` in the mirror): never reset it to fix something.
 - **LLM spend**: every run that calls the model costs money. LLM tests sit behind the `llm` marker; a batch of iterations starts only after its cost has been measured on a sample and approved.
 - Public repository: code, comments, docs and commits in English; README.md is mirrored in README.it.md in the same commit.
 - Agent-facing files (`seed/*.md`, prompts) are in English.
@@ -46,4 +47,5 @@ An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine 
 - The crates available to the agent resolve from `/opt/vendor` through `/.cargo/config.toml` in the `lab` image (read from any folder under `/`, even with a different `CARGO_HOME`). To add one: `cargo add` in the `vendor` stage of `lab/Dockerfile`, with a pinned version.
 - PyTorch and rayon see all the machine's cores, not the `--cpus` cap: sandbox and jobs pass `OMP_NUM_THREADS` and `RAYON_NUM_THREADS`.
 - In Compose the SQLite ledger lives in the `ledger` volume, not in `data/`: with Docker Desktop's folder sharing the WAL shared memory is not coherent, and connections saw rows late (foreign key errors). The API mounts the volume read-write even though it does not write: SQLite in WAL mode writes the shared index even to read. In development the ledger stays in `data/ledger.sqlite`, on the Mac's disk.
+- Job containers carry `darwin.job=<id>` and survive a restart of `core` on purpose: the startup cleanup skips them and `Jobs.recover` adopts them. A match in progress resumes from `data/checkpoints`.
 - Engine containers outlive their client: every run carries the label `darwin.run=<id>` and is cleaned up by label, even when it fails.

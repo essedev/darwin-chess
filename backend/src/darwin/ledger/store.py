@@ -98,11 +98,20 @@ class Ledger:
             return row.id
 
     async def set_submission(
-        self, experiment_id: int, hypothesis: str, commit: str, diff_stat: dict[str, Any]
+        self,
+        experiment_id: int,
+        hypothesis: str,
+        commit: str,
+        diff_stat: dict[str, Any],
+        base_commit: str | None = None,
     ) -> None:
+        """The candidate handed in; `base_commit`, when given, is the champion commit it was
+        built on, older than the session's when the workbench lagged behind."""
         async with self.session() as s:
             row = await s.get_one(m.Experiment, experiment_id)
             row.hypothesis, row.candidate_commit, row.diff_stat = hypothesis, commit, diff_stat
+            if base_commit is not None:
+                row.base_commit = base_commit
             row.status = "judging"
 
     async def finish_experiment(

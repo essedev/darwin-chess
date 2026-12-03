@@ -8,7 +8,7 @@ a trusted bare mirror that only the orchestrator writes; the build gate clones f
 import logging
 import re
 import shlex
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from darwin.config import Settings
@@ -123,6 +123,30 @@ fi
     return last if SHA.match(last) else None
 
 
+WORKBENCH_REF = "workbench"
+# The agent's repository with every trusted ref, and no operation left half done.
+_OPEN_GENOME = f"""
+test -d /genome/.git || git init -q /genome
+cd /genome
+{_git("fetch", "-q", "/mirror", "+refs/darwin/*:refs/darwin/*")}
+for op in rebase merge cherry-pick am; do git $op --abort >/dev/null 2>&1 || true; done
+"""
+WORKBENCH_LOG = 15  # commits listed in the session prompt
+
+
+@dataclass(frozen=True)
+class Workbench:
+    """The working tree a session starts from: where the previous session left it, moved
+    onto the champion when a new one arrived (DECISIONS #32)."""
+
+    head: str
+    fresh: bool  # no workbench yet: it starts at the champion
+    rebased: bool  # moved onto a new champion at this start
+    behind: bool  # it does not contain the champion: moving it there conflicted
+    ahead: int  # commits on top of the champion, or of the last one it contains
+    commits: list[str] = field(default_factory=list)  # newest first, at most WORKBENCH_LOG
+
+
 class Sandbox:
     """The container where every tool call of one agent session runs."""
 
@@ -163,17 +187,79 @@ class Sandbox:
             return ExecResult(-1, "timed out")
         return ExecResult(done.returncode, (done.stdout + done.stderr).strip())
 
-    async def reset_to(self, base: str) -> None:
-        """Working tree = `base`, whatever the agent left behind. Build cache survives."""
-        script = f"""
-test -d /genome/.git || git init -q /genome
-{_git("-C", "/genome", "fetch", "-q", "/mirror", "+refs/darwin/*:refs/darwin/*")}
-{_git("-C", "/genome", "checkout", "-q", "-f", "--detach", _check_sha(base))}
-{_git("-C", "/genome", "clean", "-q", "-fdx", "-e", "target")}
+    async def open_workbench(self, champion: str) -> Workbench:
+        """The working tree as the last iteration left it (its HEAD is recorded in the
+        mirror), or the champion when there is none yet; then moved onto the champion if it
+        does not contain it. A conflict leaves it where it was, for the agent to settle."""
+        champ = _check_sha(champion)
+        ref = f"refs/darwin/{WORKBENCH_REF}"
+        script = f"""{_OPEN_GENOME}
+if git rev-parse -q --verify "{ref}^{{commit}}" >/dev/null; then
+  echo fresh=0
+  target=$(git rev-parse "{ref}^{{commit}}")
+  if [ "$(git rev-parse -q --verify HEAD || true)" != "$target" ]; then
+    {_git("checkout", "-q", "-f", "--detach")} "$target"
+  fi
+  {_git("reset", "-q", "--hard")}
+else
+  echo fresh=1
+  {_git("checkout", "-q", "-f", "--detach", champ)}
+fi
+{_git("clean", "-q", "-fdx", "-e", "target")}
+if git merge-base --is-ancestor {champ} HEAD; then
+  echo rebased=0
+elif {_git("rebase", "-q", "--empty=drop", champ)} >/dev/null 2>&1; then
+  echo rebased=1
+else
+  git rebase --abort >/dev/null 2>&1 || true
+  echo rebased=conflict
+fi
+echo head=$(git rev-parse HEAD)
+since=$(git merge-base HEAD {champ})
+echo ahead=$(git rev-list --count "$since"..HEAD)
+git log --format='commit %h %s' -n {WORKBENCH_LOG} "$since"..HEAD
 """
         done = await self.exec(script)
         if done.code != 0:
-            raise SandboxError(f"cannot reset the genome to {base}: {done.output}")
+            raise SandboxError(f"cannot open the workbench: {done.output}")
+        values = dict(
+            line.split("=", 1) for line in done.output.splitlines() if re.match(r"^\w+=", line)
+        )
+        commits = [line[7:] for line in done.output.splitlines() if line.startswith("commit ")]
+        return Workbench(
+            head=_check_sha(values["head"]),
+            fresh=values["fresh"] == "1",
+            rebased=values["rebased"] == "1",
+            behind=values["rebased"] == "conflict",
+            ahead=int(values["ahead"]),
+            commits=commits,
+        )
+
+    async def head(self) -> str:
+        """The commit the working tree is on."""
+        done = await self.exec(_git("-C", "/genome", "rev-parse", "HEAD"))
+        if done.code != 0 or not SHA.match(done.output.splitlines()[-1] if done.output else ""):
+            raise SandboxError(f"no HEAD in the genome: {done.output}")
+        return done.output.splitlines()[-1]
+
+    async def discard_changes(self) -> None:
+        """Uncommitted changes go: a reflection must not touch the workbench."""
+        script = f"""cd /genome
+{_git("reset", "-q", "--hard")}
+{_git("clean", "-q", "-fdx", "-e", "target")}
+"""
+        done = await self.exec(script)
+        if done.code != 0:
+            raise SandboxError(f"cannot discard changes: {done.output}")
+
+    async def merge_base(self, a: str, b: str) -> str:
+        """The newest commit both `a` and `b` descend from."""
+        script = _git("-C", "/genome", "merge-base", _check_sha(a), _check_sha(b))
+        done = await self.exec(script)
+        last = done.output.splitlines()[-1] if done.output else ""
+        if done.code != 0 or not SHA.match(last):
+            raise SandboxError(f"no merge base for {a[:12]} and {b[:12]}: {done.output}")
+        return last
 
     async def commit_all(self, message: str, base: str) -> str | None:
         """Commits what is left in the working tree on top of whatever the agent committed

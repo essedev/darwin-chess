@@ -5,6 +5,7 @@ from darwin.config import Settings
 from darwin.ledger import models as m
 from darwin.orchestrator import prompts
 from darwin.orchestrator.prompts import SessionContext, session_prompt
+from darwin.orchestrator.sandbox import Workbench
 from darwin.referee.judge import Phase
 
 NOW = datetime(2026, 11, 25, tzinfo=UTC)
@@ -48,7 +49,7 @@ def test_the_last_verdict_comes_with_its_failing_game_and_a_lesson_request() -> 
     assert "gen-3" in text and "#7: rejected" in text
     assert "illegal_move" in text and "1. e4" in text
     assert "lesson_for_previous" in text
-    assert "Run one experiment and submit it" in text
+    assert "Continue your work" in text
 
 
 def test_notes_are_cut_to_their_tail() -> None:
@@ -94,3 +95,35 @@ def test_the_system_prompt_states_this_deployment_job_limits() -> None:
     assert "3 CPUs, 6 GB of RAM, up to 36 hours each" in text
     assert "(5 GB each, 20 GB in total)" in text
     assert "<job_" not in text and "<jobs_" not in text
+
+
+def bench(**changes: object) -> Workbench:
+    base = Workbench(head="d" * 40, fresh=False, rebased=False, behind=False, ahead=0)
+    return replace(base, **changes)  # type: ignore[arg-type]
+
+
+def test_the_workbench_says_where_the_work_stands() -> None:
+    ahead = bench(ahead=2, commits=["d1 wip-9: half a tool", "d0 exp-8: a candidate"])
+    text = session_prompt(replace(context(), workbench=ahead))
+    assert "## Your workbench" in text and "on top of the champion gen-3" in text
+    assert "2 commit(s) the champion does not have (newest first):" in text
+    assert "- d1 wip-9: half a tool\n- d0 exp-8: a candidate" in text
+    fresh = session_prompt(replace(context(), workbench=bench(fresh=True)))
+    assert "It starts at the champion, gen-3." in fresh
+    assert "Nothing on it that the champion does not have." in fresh
+    moved = session_prompt(replace(context(), workbench=bench(rebased=True)))
+    assert "Moved onto the new champion gen-3" in moved
+
+
+def test_a_workbench_left_behind_asks_the_agent_to_settle_it() -> None:
+    many = bench(behind=True, ahead=40, commits=["d1 last"])
+    text = session_prompt(replace(context(), workbench=many))
+    assert "does not contain the champion gen-3" in text
+    assert "git rebase refs/darwin/gen-3" in text
+    assert "(newest first, the last 1):" in text
+
+
+def test_no_session_is_asked_to_submit() -> None:
+    text = session_prompt(context())
+    assert "submit it" not in text.split("## Task")[-1]
+    assert "no session or day has to end with a submission" in prompts.system_prompt(Settings())

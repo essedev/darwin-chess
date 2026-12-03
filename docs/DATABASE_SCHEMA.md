@@ -20,13 +20,13 @@ An agent session: an iteration (hypothesis, candidate, outcome) or a periodic re
 | id | INTEGER | PK |
 | kind | TEXT | `iteration`, `reflection` |
 | phase | TEXT | `genesis`, `first_steps`, `evolution` |
-| base_commit | TEXT | commit the work starts from |
+| base_commit | TEXT | commit the work starts from: the champion at the start of the session, or, once submitted, the newest commit the candidate shares with it (older when the workbench lagged behind) |
 | base_generation_id | INTEGER | FK `generations.id`, the reigning champion at the start |
 | trigger | TEXT | event that woke the agent (`start`, `verdict`, `job_done`, `reflection`, ...) |
 | hypothesis | TEXT | what the agent wants to try, in its own words |
 | candidate_commit | TEXT | SHA in the genome, null if it never submits |
 | diff_stat | JSON | files and lines touched |
-| status | TEXT | `running`, `judging`, `rejected`, `accepted`, `abandoned` (no submission), `reflected` (reflection finished), `stale` (base overtaken and rebase failed), `error`, `budget_stop` |
+| status | TEXT | `running`, `judging`, `rejected`, `accepted`, `unsubmitted` (no submission, the work stays on the workbench; `abandoned` until 2026-12-03), `reflected` (reflection finished), `stale` (base overtaken and rebase failed), `error`, `budget_stop` |
 | rejected_at_gate | TEXT | `build`, `perft`, `smoke`, `match`, null if accepted |
 | lesson | TEXT | line written by the agent after the verdict |
 | error | TEXT | traceback when `status = error` |
