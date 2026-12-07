@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from darwin.config import Settings
 from darwin.ledger import models as m
@@ -145,7 +145,8 @@ def test_a_run_of_bare_sessions_is_one_line_and_a_job_breaks_it() -> None:
 
     recent = [unsubmitted(n) for n in range(40, 20, -1)]
     recent += [unsubmitted(20, lesson="Probes lie"), unsubmitted(19), unsubmitted(18)]
-    job = m.Job(id=5, experiment_id=19, status="running", command="farm", purpose="games")
+    job = m.Job(id=5, experiment_id=19, status="running", command="farm", purpose="games",
+                max_hours=20.0, created_at=NOW)  # fmt: skip
     text = session_prompt(replace(context(), recent=recent, jobs=[job]))
     lines = text.split("## Recent experiments (newest first)\n")[1].split("\n\n")[0].splitlines()
     assert lines == [
@@ -155,3 +156,20 @@ def test_a_run_of_bare_sessions_is_one_line_and_a_job_breaks_it() -> None:
         "- #19 [evolution] unsubmitted: (no submission)",
         "- #18 [evolution] unsubmitted: (no submission)",
     ]
+
+
+def test_a_running_job_shows_its_clock_and_last_output() -> None:
+    running = m.Job(id=33, experiment_id=1, status="running", command="python3 farm.py",
+                    purpose="A long match", max_hours=20.0, created_at=NOW)  # fmt: skip
+    done = m.Job(id=32, experiment_id=1, status="done", command="train", purpose="Training",
+                 max_hours=2.0, created_at=NOW, exit_code=0)  # fmt: skip
+    ctx = replace(
+        context(),
+        started_at=NOW + timedelta(hours=4, minutes=24),
+        jobs=[running, done],
+        job_logs={33: "160 games score 0.531\n180 games score 0.528\n\n"},
+    )
+    text = session_prompt(ctx)
+    assert "- job 33: running for 4.4 of its 20 hours, A long match" in text
+    assert "  last output: 180 games score 0.528" in text
+    assert "- job 32: done, Training" in text

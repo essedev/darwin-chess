@@ -4,9 +4,9 @@ The system prompt is fixed (and so cached by the provider); everything that chan
 the session prompt, kept short because every token of it is paid on every call.
 """
 
-from collections.abc import Sequence
-from dataclasses import dataclass
-from datetime import datetime
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from darwin.config import Settings
 from darwin.ledger import models as m
@@ -71,7 +71,9 @@ what to work on by how much it can give in the end, not by how soon it pays.
   plain sentence on what it is for, shown on the public site. In a job, cargo build
   --release puts the binary at target/release/genome as in /genome; the build itself lives
   in the job's memory and is gone when the job ends. A job keeps running when the platform
-  restarts.
+  restarts. While it runs, run_job status shows how long it has run against its limit and
+  the last lines it printed; a job past its limit is killed and keeps only those lines, so
+  size it to finish in time and write results to /job/out as they come, not only at the end.
 - /memory/NOTES.md and /memory/STRATEGY.md: your memory across sessions. They are not part of
   the engine and survive rejected experiments. Keep both short: they are in your prompt. Every
   session starts with a fresh context and only what you wrote down: keep the plan of any work
@@ -156,6 +158,27 @@ class SessionContext:
     max_minutes: float = 40.0
     max_usd: float = 0.25
     workbench: Workbench | None = None
+    # What each running job printed last, read from its container at the session's start.
+    job_logs: Mapping[int, str] = field(default_factory=dict)
+
+
+def job_clock(job: m.Job, now: datetime) -> str:
+    """How long a running job has run, against the limit that will kill it."""
+    hours = (now - job.created_at).total_seconds() / 3600
+    return f"running for {hours:.1f} of its {job.max_hours:g} hours"
+
+
+def _job_lines(ctx: SessionContext) -> list[str]:
+    now = ctx.started_at or datetime.now(UTC)
+    lines = []
+    for j in ctx.jobs[:5]:
+        state = job_clock(j, now) if j.status == "running" else j.status
+        line = f"- job {j.id}: {state}" + (f" ({j.reason})" if j.reason else "")
+        lines.append(line + f", {j.purpose or 'no purpose given'}: `{j.command[:80]}`")
+        last = next((x for x in reversed(ctx.job_logs.get(j.id, "").splitlines()) if x.strip()), "")
+        if last:
+            lines.append(f"  last output: {last.strip()[:200]}")
+    return lines
 
 
 def _experiment_line(row: m.Experiment) -> str:
@@ -241,12 +264,7 @@ def session_prompt(ctx: SessionContext) -> str:
         ]
     if ctx.jobs:
         parts.append("\n## Jobs")
-        parts += [
-            f"- job {j.id}: {j.status}"
-            + (f" ({j.reason})" if j.reason else "")
-            + f", {j.purpose or 'no purpose given'}: `{j.command[:80]}`"
-            for j in ctx.jobs[:5]
-        ]
+        parts += _job_lines(ctx)
     parts.append(f"\n## /memory/STRATEGY.md\n{ctx.strategy[:STRATEGY_CHARS]}")
     parts.append(f"\n## /memory/NOTES.md (tail)\n{ctx.notes[-NOTES_TAIL_CHARS:]}")
     if ctx.kind == "reflection":

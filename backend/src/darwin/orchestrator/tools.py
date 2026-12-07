@@ -11,6 +11,7 @@ import secrets
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 from typing import Any
 
 import chess
@@ -22,6 +23,7 @@ from darwin.ledger import models as m
 from darwin.ledger.store import Ledger
 from darwin.orchestrator import sandbox
 from darwin.orchestrator.jobs import JobError, Jobs
+from darwin.orchestrator.prompts import job_clock
 from darwin.orchestrator.sandbox import Sandbox
 from darwin.referee import engines, perft, uci
 from darwin.referee.models import Binary
@@ -183,15 +185,17 @@ class SessionTools:
             )
             if not jobs:
                 return f"No jobs yet. {storage}"
-            return "\n".join(
-                [storage]
-                + [
-                    f"job {j.id}: {j.status} (exit {j.exit_code}) "
-                    f"{j.purpose or '(no purpose)'}: `{j.command[:100]}`"
-                    + (f"\n  log: {j.log_tail[-600:]}" if j.log_tail else "")
-                    for j in jobs[:5]
-                ]
-            )
+            lines = [storage]
+            for j in jobs[:5]:
+                if j.status == "running":
+                    head = f"job {j.id}: {job_clock(j, datetime.now(UTC))}"
+                    log = await self.jobs.live_log(j.id)
+                    tail = f"\n  log so far: {log[-600:]}" if log else "\n  log so far: (none)"
+                else:
+                    head = f"job {j.id}: {j.status} (exit {j.exit_code})"
+                    tail = f"\n  log: {j.log_tail[-600:]}" if j.log_tail else ""
+                lines.append(f"{head} {j.purpose or '(no purpose)'}: `{j.command[:100]}`{tail}")
+            return "\n".join(lines)
         if action == "delete":
             try:
                 freed = await self.jobs.delete(int(params.get("job_id") or 0))

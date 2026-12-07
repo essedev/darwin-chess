@@ -62,6 +62,18 @@ class Jobs:
         used = await asyncio.to_thread(usage_bytes, self.root)
         return used / GB, self.settings.jobs_disk_gb
 
+    async def live_log(self, job_id: int) -> str | None:
+        """The last lines a running job printed, read from its container; None when they
+        cannot be read. Agent text, like the tail kept when a job ends."""
+        logs = await docker.run(
+            [self.settings.docker_bin, "logs", "--tail", str(LOG_TAIL_LINES),
+             f"darwin-job-{int(job_id)}"],
+            30,
+        )  # fmt: skip
+        if logs.returncode != 0 or logs.timed_out:
+            return None
+        return (logs.stdout + logs.stderr)[-4000:]
+
     async def delete(self, job_id: int) -> float:
         """Removes a finished job's files; returns the GB freed."""
         if any(job.id == job_id for job in await self.ledger.jobs(running_only=True)):

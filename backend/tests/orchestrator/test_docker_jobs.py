@@ -156,3 +156,31 @@ async def test_a_running_job_without_its_container_is_closed_at_startup(
 
 async def ignore(_job_id: int) -> None:
     return None
+
+
+async def test_a_running_job_shows_what_it_printed_so_far(
+    tmp_path: Path, ledger: Ledger, images: None
+) -> None:
+    settings = settings_for(tmp_path)
+    finished = asyncio.Event()
+
+    async def done(_job_id: int) -> None:
+        finished.set()
+
+    jobs = Jobs(settings, ledger, on_done=done)
+    job_id = await jobs.start(
+        await started_experiment(ledger),
+        "echo '20 games score 0.51'; sleep 30",
+        "A job",
+        hours=0.05,
+    )
+    log = None
+    for _ in range(50):  # the container's first line, as it runs
+        log = await jobs.live_log(job_id)
+        if log:
+            break
+        await asyncio.sleep(0.2)
+    assert log is not None and "20 games score 0.51" in log
+    await docker.run([settings.docker_bin, "kill", f"darwin-job-{job_id}"], 60)
+    await asyncio.wait_for(finished.wait(), 60)
+    assert await jobs.live_log(job_id) is None  # its container is gone

@@ -45,3 +45,18 @@ async def test_the_status_names_each_job_by_its_purpose(tmp_path: Path, ledger: 
     await ledger.finish_job(job, "killed", None, "time limit\n")
     status = await session.run_job({"action": "status"})
     assert f"job {job}: killed (exit None) Self-play games: `python3 selfplay.py`" in status
+
+
+async def test_a_running_job_reads_with_its_clock_and_log_so_far(
+    tmp_path: Path, ledger: Ledger, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, experiment = await tools(tmp_path, ledger)
+    job = await ledger.start_job(experiment, "python3 farm.py", "A long match", 4, 20)
+
+    async def live_log(job_id: int) -> str:  # the container's side is tested with Docker
+        return "180 games score 0.528\n"
+
+    monkeypatch.setattr(session.jobs, "live_log", live_log)
+    status = await session.run_job({"action": "status"})
+    assert f"job {job}: running for 0.0 of its 20 hours A long match" in status
+    assert "log so far: 180 games score 0.528" in status

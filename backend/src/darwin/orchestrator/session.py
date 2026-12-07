@@ -4,11 +4,13 @@ the ledger until pi settles or a ceiling is hit, everything torn down."""
 import asyncio
 import logging
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from darwin.config import Settings
 from darwin.ledger import lichess
+from darwin.ledger import models as m
 from darwin.ledger.commentary import THOUGHT
 from darwin.ledger.store import LabState, Ledger
 from darwin.orchestrator import events as payloads
@@ -75,6 +77,7 @@ class SessionRunner:
             state.base_commit,
             previous.id if previous else None,
         )
+        jobs = await self.ledger.jobs()
         token = self.router.register(tools)
         pi: PiProcess | None = None
         workbench: Workbench | None = None
@@ -90,7 +93,8 @@ class SessionRunner:
                 base_commit=state.base_commit,
                 recent=recent,
                 gates_of_last=await self.ledger.gates_of(previous.id) if previous else [],
-                jobs=await self.ledger.jobs(),
+                jobs=jobs,
+                job_logs=await self._job_logs(jobs),
                 notes=await self._memory(box, "NOTES.md"),
                 strategy=await self._memory(box, "STRATEGY.md"),
                 max_tool_calls=s.session_max_tool_calls,
@@ -179,6 +183,14 @@ class SessionRunner:
             await sandbox.archive(self.settings, head, WORKBENCH_REF)
         except Exception:
             log.exception("session %s: could not keep the workbench", experiment_id)
+
+    async def _job_logs(self, jobs: Sequence[m.Job]) -> dict[int, str]:
+        """What the running jobs printed so far; a log that cannot be read is left out."""
+        logs = {}
+        for job in jobs:
+            if job.status == "running" and (log := await self.jobs.live_log(job.id)):
+                logs[job.id] = log
+        return logs
 
     async def _memory(self, box: Sandbox, name: str) -> str:
         """Read through the sandbox: the file is the agent's, it could be a link to anywhere."""

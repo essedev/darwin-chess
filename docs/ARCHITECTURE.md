@@ -42,7 +42,7 @@ Our tools, added through a thin TypeScript extension that forwards every call to
 | `perft_check` | the referee's perft on random positions; returns the first move with a wrong count | M3 |
 | `submit` | submits the candidate with its mandatory hypothesis and ends the iteration | M3 |
 | `experiments` | searches past experiments (hypothesis, outcome, margin) | M3 |
-| `run_job` | starts a long CPU-only job (self-play, training) under a CPU cap, with a one-sentence purpose shown on the site, and reads its status | M3 |
+| `run_job` | starts a long CPU-only job (self-play, training) under a CPU cap, with a one-sentence purpose shown on the site, and reads its status: a running job with how long it has run against its limit and the last lines it printed, read from its container (the session prompt carries the last of them) | M3 |
 | `lichess_losses` | reads the queue of losses with Stockfish's analysis | M5 |
 | `wait` | ends the session and holds the next one until a job ends, a verdict arrives or the hours it gives pass (DECISIONS #33) | cycle 8 |
 

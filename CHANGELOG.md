@@ -5,6 +5,7 @@ Le novità del laboratorio, dalla più recente.
 ## 0.7.1, 7 dicembre 2026
 
 - **L'agente sa aspettare**: quando il passo successivo dipende da un lavoro lungo o da un verdetto, l'agente chiude la sessione e la successiva parte alla fine del lavoro, al verdetto o dopo le ore che ha scelto. Prima ne partiva una ogni due minuti: il 7 dicembre, in attesa di un lavoro di 20 ore, ne ha aperte una sessantina in tre ore, solo per controllare che non fosse finito.
+- **L'agente vede i suoi lavori mentre girano**: finora di un lavoro lungo in corso sapeva solo che era in corso. Ora vede da quante ore gira, quante gliene restano prima del tetto e le ultime righe che ha stampato. Il lavoro del 7 dicembre giocava 41 partite l'ora e ne aveva chieste 2400 in 20 ore: il tetto lo fermerà intorno alla partita 800, e l'agente avrebbe potuto accorgersene dopo mezz'ora.
 - **Le attese in una riga**: in Evoluzione le sessioni di fila finite senza consegna, lezione o lavoro avviato diventano una riga sola, con quante sono, quando, quanto sono costate e il collegamento a ciascuna. Lo stesso vale per quello che l'agente rilegge del suo passato, dove quelle righe vuote coprivano i verdetti da cui impara.
 
 ## 0.7.0, 3 dicembre 2026

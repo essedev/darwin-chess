@@ -5,6 +5,7 @@ What is new in the lab, most recent first.
 ## 0.7.1, 7 December 2026
 
 - **The agent knows how to wait**: when its next step depends on a long job or a verdict, the agent ends the session and the next one starts when the job ends, when the verdict arrives or after the hours it chose. Before, one started every two minutes: on 7 December, waiting for a 20-hour job, it opened about sixty in three hours just to check it had not ended.
+- **The agent sees its jobs while they run**: until now all it knew of a long job in progress was that it was in progress. It now sees how many hours it has run, how many are left before its limit and the last lines it printed. The job of 7 December played 41 games an hour and asked for 2,400 in 20 hours: the limit will stop it around game 800, and the agent could have noticed after half an hour.
 - **Waits in one line**: in Evolution, sessions in a row that ended without a submission, a lesson or a job started become a single line, with how many, when, what they cost and a link to each. The same goes for what the agent reads of its own past, where those empty lines hid the verdicts it learns from.
 
 ## 0.7.0, 3 December 2026
