@@ -44,6 +44,7 @@ Our tools, added through a thin TypeScript extension that forwards every call to
 | `experiments` | searches past experiments (hypothesis, outcome, margin) | M3 |
 | `run_job` | starts a long CPU-only job (self-play, training) under a CPU cap, with a one-sentence purpose shown on the site, and reads its status | M3 |
 | `lichess_losses` | reads the queue of losses with Stockfish's analysis | M5 |
+| `wait` | ends the session and holds the next one until a job ends, a verdict arrives or the hours it gives pass (DECISIONS #33) | cycle 8 |
 
 Rule: only what the sandbox cannot do on its own becomes a tool. The agent has no network, no Stockfish, no access to the referee, to the `gen-N` tag (the orchestrator sets it) or to the time control.
 

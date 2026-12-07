@@ -4,7 +4,7 @@
  * 1. Routes the built-in tools (read, write, edit, bash) into the session's sandbox container
  *    with `docker exec`: pi itself runs on the host, the agent's commands never do.
  * 2. Adds the darwin tools, thin forwarders to the orchestrator's local API, where all the
- *    logic lives: perft_check, submit, experiments, run_job, lichess_losses.
+ *    logic lives: perft_check, submit, experiments, run_job, lichess_losses, wait.
  *
  * Configuration comes from the environment set by the orchestrator: DARWIN_SANDBOX,
  * DARWIN_DOCKER, DARWIN_TOOLS_URL, DARWIN_TOOLS_TOKEN.
@@ -205,6 +205,19 @@ export default function (pi: ExtensionAPI) {
 			"Read recent games the champion lost on Lichess, each with the move where Stockfish saw the evaluation drop the most. It points at the mistake, not at the fix.",
 			Type.Object({
 				limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 10, description: "Default 5" })),
+			}),
+		),
+	);
+
+	pi.registerTool(
+		forwarder(
+			"wait",
+			"Wait",
+			"End this session without submitting and hold the next one until something happens: a job ends, a verdict arrives, or the hours pass. Use it when your next step needs a job's output or a verdict. Ends this session: stop working after it returns.",
+			Type.Object({
+				hours: Type.Optional(
+					Type.Number({ minimum: 0.25, description: "Longest wait in hours, default 4; capped at the job ceiling in your prompt" }),
+				),
 			}),
 		),
 	);

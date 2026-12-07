@@ -257,3 +257,13 @@ The setup now treats long work as the normal case, without naming any technique:
 The question of the experiment changes with it: from how far an agent gets one small accepted step at a time, to whether a cheap agent can carry a project of days. Generations may stop for days while it works; that is accepted.
 
 Rejected: telling the agent which change is next (the network of #1), which would answer the experiment's question for it; dedicated project sessions chosen by the orchestrator, which decide for the agent when to think long, as #26 already rejected for exploration; letting each session start from the champion and asking the agent to restore its own work from `wip` refs, which keeps the friction that made it carry patches in `/memory`; dropping a rejected candidate from the workbench automatically, which throws away the first, losing versions of exactly the work this change is for.
+
+## #33 The agent ends a session with `wait` when it needs a job or a verdict
+
+Status: active. Date: 2026-12-07.
+
+After #32 a session can end without a submission, and the next one started two minutes later with trigger `continue`. The system prompt said that a job's end starts a new session, and the agent took it as a promise: on 7 December it started job 33, a 20-hour match, and from 18:20 it ended a session every two minutes (#313 to #379 and on), each one reading the job's status, writing "idle, next: on job_done:33" in its notes and stopping. In three hours that was about sixty sessions of 10 to 60 seconds, seven reflections (they count iterations), the notes' tail filling with idle lines and the recent experiments in its prompt all reading "(no submission)". The spend was small (about $0.10 an hour); the cost was the noise in what the agent reads.
+
+The agent now says when it waits: the `wait` tool ends the session and holds the next one until the first event, a job's end (`job_done:<id>`) or a verdict (`verdict:<id>`), or until the hours it gives pass (default 4, at most the job ceiling), which wakes it as `wait_over`. An event that came during the waiting session wakes the next one at once; a drain or `make reflect` ends the wait too. A session that ends without `wait` or `submit` is still followed by the next one two minutes later. The wait lives in the orchestrator's memory: a restart of `core` starts a session at once, as before.
+
+Rejected: guessing an idle session from its length, cost or workbench (sessions of fifteen minutes of study without a commit are real work, and a short one can be a decision); holding every unsubmitted session while a job runs, which throttles the agent that works alongside its job; excluding short sessions from the reflection count, which treats the symptom.

@@ -46,6 +46,8 @@ class SessionTools:
     base_commit: str
     previous_experiment_id: int | None
     submitted: str | None = None
+    # Set by `wait`: the session is over and the next one waits for an event, at most this long.
+    wait_hours: float | None = None
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     notify: Notify | None = None  # set by the router
 
@@ -60,9 +62,12 @@ class SessionTools:
     async def call(self, tool: str, params: dict[str, Any]) -> str:
         if self.submitted is not None:
             raise ToolError("You already submitted: this session is over. Stop now.")
+        if self.wait_hours is not None:
+            raise ToolError("You called wait: this session is over. Stop now.")
         handler = {
             "perft_check": self.perft_check,
             "submit": self.submit,
+            "wait": self.wait,
             "experiments": self.experiments,
             "run_job": self.run_job,
             "lichess_losses": self.lichess_losses,
@@ -132,6 +137,22 @@ class SessionTools:
             "over: stop now."
         )
 
+    async def wait(self, params: dict[str, Any]) -> str:
+        """Ends the session without a submission and holds the next one until something
+        happens: without it the next session starts two minutes later, with nothing new to
+        read (DECISIONS #33)."""
+        try:
+            hours = float(params.get("hours") or DEFAULT_WAIT_HOURS)
+        except (TypeError, ValueError) as exc:
+            raise ToolError("hours must be a number") from exc
+        hours = min(max(hours, MIN_WAIT_HOURS), self.settings.job_max_hours)
+        self.wait_hours = hours
+        return (
+            f"This session is over: stop now. The next one starts when a job ends, a verdict "
+            f"arrives or {hours:g} hours pass, whichever comes first. Your workbench and "
+            "/memory stay as they are."
+        )
+
     async def experiments(self, params: dict[str, Any]) -> str:
         limit = int(params.get("limit") or 10)
         query = str(params.get("query") or "").strip()
@@ -198,6 +219,8 @@ class SessionTools:
 
 
 MAX_PURPOSE = 200  # one sentence, shown on the public site
+DEFAULT_WAIT_HOURS = 4.0
+MIN_WAIT_HOURS = 0.25
 LOSS_PLIES = 40  # the tail of the game is where the loss happened; the opening costs tokens
 MATE_CP = 10000  # how the analysis encodes a forced mate
 WORST_KEYS = {"move_number", "move", "eval_before_cp", "eval_after_cp", "fen_before"}

@@ -29,6 +29,8 @@ class Outcome:
     submitted: str | None
     status: str  # "judging", "reflected", "unsubmitted", "budget_stop", "error"
     cost_usd: float
+    # The agent ended the session with `wait`: the next one waits for an event, at most this.
+    wait_hours: float | None = None
 
 
 class Ceiling(Exception):
@@ -128,7 +130,7 @@ class SessionRunner:
             cost = await self.ledger.spend_of(experiment_id)
             if tools.submitted is None:
                 await self.ledger.finish_experiment(experiment_id, "budget_stop", error=str(limit))
-                return Outcome(experiment_id, None, "budget_stop", cost)
+                return Outcome(experiment_id, None, "budget_stop", cost, tools.wait_hours)
         except Exception as exc:
             log.exception("session %s failed", experiment_id)
             detail = f"{exc}\n{pi.stderr_tail() if pi else ''}"[-4000:]
@@ -146,7 +148,7 @@ class SessionRunner:
             return Outcome(experiment_id, tools.submitted, "judging", cost)
         status = "reflected" if kind == "reflection" else "unsubmitted"
         await self.ledger.finish_experiment(experiment_id, status)
-        return Outcome(experiment_id, None, status, cost)
+        return Outcome(experiment_id, None, status, cost, tools.wait_hours)
 
     async def _leave_workbench(
         self, box: Sandbox, kind: str, experiment_id: int, start: Workbench, submitted: str | None

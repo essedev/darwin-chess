@@ -5,6 +5,8 @@
 - The referee judges candidates one by one. A candidate whose base was overtaken by a new
   champion is replayed on top of it first; if that conflicts it is stale.
 - Every few iterations, the session is a reflection instead.
+- A session the agent ends with `wait` holds the next one until an event: a job's end, a
+  verdict, the host's drain or reflection, or the hours it asked for.
 - When enabled, the Lichess bot plays the champion of the time alongside all of this.
 - A commentary worker writes texts for the public site from finished games, verdicts and
   submissions, in its own task and budget: it never holds any of the above up.
@@ -13,6 +15,7 @@
 import asyncio
 import contextlib
 import logging
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -49,6 +52,7 @@ SEED_MEMORY = Path(__file__).resolve().parents[4] / "seed"
 RETRY_AFTER_FAILURE_S = 120.0
 MAX_WAITING = 1
 REFLECT_FILE = "reflect"
+WAIT_OVER = "wait_over"  # the trigger of a session woken by the end of its wait, not an event
 RATING_PAIRS = 20
 RATING_TC = "8+0.08"
 
@@ -230,13 +234,34 @@ class Orchestrator:
                 state=await self.ledger.state(),
             )
             sessions += 1
+            more = max_sessions is None or sessions < max_sessions
             if outcome.submitted is not None:
                 self.queue.put_nowait(outcome.experiment_id)
                 self.commentary.after_submit(outcome.experiment_id)  # never raises
-            elif outcome.status in {"error", "budget_stop", "unsubmitted"} and (
-                max_sessions is None or sessions < max_sessions
-            ):
+            elif outcome.wait_hours is not None and more:
+                await self._wait_for_event(outcome.wait_hours)
+            elif outcome.status in {"error", "budget_stop", "unsubmitted"} and more:
                 await asyncio.sleep(RETRY_AFTER_FAILURE_S)
+
+    async def _wait_for_event(self, hours: float) -> None:
+        """After a session ended with `wait`: returns at the first event (a job's end or a
+        verdict, queued in `triggers`, even one that came during that session), a drain, an
+        asked reflection, or when `hours` pass, which wakes the next session as WAIT_OVER."""
+        log.info("the agent waits for an event, at most %g hours", hours)
+        deadline = time.monotonic() + hours * 3600
+        while not (
+            self.triggers
+            or self.draining.is_set()
+            or (self.drain.dir / REFLECT_FILE).exists()  # left for _reflection_asked
+        ):
+            left = deadline - time.monotonic()
+            if left <= 0:
+                self.triggers.append(WAIT_OVER)
+                return
+            self.wake.clear()
+            # The reflection is a file from the host, with no event: looked at every few seconds.
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.wake.wait(), min(left, CHECK_EVERY_S))
 
     def _reflection_asked(self) -> bool:
         """A reflection out of turn, asked by the host with `make reflect` (a file in the

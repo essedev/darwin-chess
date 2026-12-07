@@ -121,6 +121,10 @@ export function describe(say: Say, tool: string, args: Record<string, unknown>, 
     }
     case 'submit':
       return { ...base, cat: 'deliver', text: t('do.submit') }
+    case 'wait': {
+      const hours = num(args.hours)
+      return { ...base, cat: 'deliver', text: hours ? t('do.waitHours', { n: hours }) : t('do.wait') }
+    }
     case 'run_job': {
       const action = str(args.action)
       if (action === 'status') return { ...base, cat: 'understand', text: t('do.jobStatus') }
@@ -162,6 +166,8 @@ export function outcome(say: Say, tool: string, desc: Desc, text: string, error:
     }
     case 'submit':
       return /^Submitted/.test(text) ? { tone: 'good', text: t('out.submitted') } : { tone: 'bad', text: clip(firstLine(text), 70) }
+    case 'wait':
+      return { tone: '', text: t('out.waiting') }
     case 'experiments':
       return { tone: '', text: tn('count.attempts', (text.match(/^#\d+ /gm) ?? []).length) + more }
     case 'lichess_losses': {

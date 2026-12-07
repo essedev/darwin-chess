@@ -134,9 +134,10 @@ function Head(props: { session: SessionDetail; calls: number; thoughts: number; 
   )
 }
 
-/** Why the session started, when it was an event worth following: a job's end, a verdict. */
+/** Why the session started, when it was an event worth following: a job's end, a verdict, the end of a wait. */
 function WokenBy({ trigger }: { trigger: string }) {
   const { t } = useI18n()
+  if (trigger === 'wait_over') return <span>{t('session.wokenByWaitOver')}</span>
   const [kind, id] = trigger.split(':')
   if (!id || !/^\d+$/.test(id)) return null
   if (kind === 'job_done') return <span>{t('session.wokenByJob', { id })}</span>

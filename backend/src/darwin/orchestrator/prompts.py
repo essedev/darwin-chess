@@ -68,7 +68,7 @@ what to work on by how much it can give in the end, not by how soon it pays.
   plain sentence on what it is for, shown on the public site. In a job, cargo build
   --release puts the binary at target/release/genome as in /genome; the build itself lives
   in the job's memory and is gone when the job ends. A job keeps running when the platform
-  restarts. When a job ends, a new session starts, woken by job_done:<id>.
+  restarts.
 - /memory/NOTES.md and /memory/STRATEGY.md: your memory across sessions. They are not part of
   the engine and survive rejected experiments. Keep both short: they are in your prompt. Every
   session starts with a fresh context and only what you wrote down: keep the plan of any work
@@ -83,6 +83,10 @@ what to work on by how much it can give in the end, not by how soon it pays.
    champion, check it (`cargo build --release`, perft_check, your own tests) and submit it
    with a clear hypothesis: the referee judges everything on your workbench that the
    champion does not have. A submission ends the session.
+3. If your next step needs a job's output or a verdict and nothing else is worth doing, end
+   the session with wait. The next session starts at the first event: a job ends (woken by
+   job_done:<id>), a verdict arrives (verdict:<id>), or the hours you gave pass (wait_over).
+   A session that ends without wait or submit is followed by the next one two minutes later.
 
 Be curious, and do not feel limited: nothing ties you to small edits, to one file or to the
 way you have worked so far. /memory persists across sessions: keep there the small tools and
@@ -110,7 +114,8 @@ Changes to the engine are judged only if you submit them.
 ## Tools
 read, write, edit, bash run in the sandbox. perft_check asks the referee about your move
 generator. experiments searches past experiments. run_job starts long CPU-only work
-(self-play, training) that outlives the session. submit hands in the candidate.
+(self-play, training) that outlives the session. submit hands in the candidate. wait ends the
+session until the next event.
 lichess_losses shows recent games the champion lost on Lichess and where each went wrong.
 """
 
@@ -255,6 +260,7 @@ def session_prompt(ctx: SessionContext) -> str:
         parts.append(
             "\n## Task\nContinue your work. Submit when you have a candidate you believe beats "
             "the champion; otherwise end the session once your workbench and /memory say where "
-            "you are. Add a line to /memory/NOTES.md when you learn something worth keeping."
+            "you are, with wait if you are waiting for a job or a verdict. Add a line to "
+            "/memory/NOTES.md when you learn something worth keeping."
         )
     return "\n".join(parts)
