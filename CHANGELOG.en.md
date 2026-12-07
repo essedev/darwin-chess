@@ -2,6 +2,11 @@
 
 What is new in the lab, most recent first.
 
+## 0.7.1, 7 December 2026
+
+- **The agent knows how to wait**: when its next step depends on a long job or a verdict, the agent ends the session and the next one starts when the job ends, when the verdict arrives or after the hours it chose. Before, one started every two minutes: on 7 December, waiting for a 20-hour job, it opened about sixty in three hours just to check it had not ended.
+- **Waits in one line**: in Evolution, sessions in a row that ended without a submission, a lesson or a job started become a single line, with how many, when, what they cost and a link to each. The same goes for what the agent reads of its own past, where those empty lines hid the verdicts it learns from.
+
 ## 0.7.0, 3 December 2026
 
 - **An agent that works in days, not sessions**: until now every session started again from the champion and asked the agent for an experiment to submit, and the agent had settled on small, quick tweaks. It now has a workbench that persists from one session to the next and follows every new champion: a piece of work can take days, and lose in its first versions, until the agent believes it beats the champion. No session has to end with a submission.

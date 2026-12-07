@@ -2,6 +2,11 @@
 
 Le novità del laboratorio, dalla più recente.
 
+## 0.7.1, 7 dicembre 2026
+
+- **L'agente sa aspettare**: quando il passo successivo dipende da un lavoro lungo o da un verdetto, l'agente chiude la sessione e la successiva parte alla fine del lavoro, al verdetto o dopo le ore che ha scelto. Prima ne partiva una ogni due minuti: il 7 dicembre, in attesa di un lavoro di 20 ore, ne ha aperte una sessantina in tre ore, solo per controllare che non fosse finito.
+- **Le attese in una riga**: in Evoluzione le sessioni di fila finite senza consegna, lezione o lavoro avviato diventano una riga sola, con quante sono, quando, quanto sono costate e il collegamento a ciascuna. Lo stesso vale per quello che l'agente rilegge del suo passato, dove quelle righe vuote coprivano i verdetti da cui impara.
+
 ## 0.7.0, 3 dicembre 2026
 
 - **Un agente che lavora sui giorni, non sulle sessioni**: finora ogni sessione ripartiva dal campione e chiedeva all'agente un esperimento da consegnare, e l'agente si era fermato a ritocchi piccoli e veloci. Ora ha un banco di lavoro che resta da una sessione all'altra e segue ogni nuovo campione: un lavoro può durare giorni, e perdere nelle prime versioni, finché l'agente non crede che batta il campione. Nessuna sessione deve finire con una consegna.
