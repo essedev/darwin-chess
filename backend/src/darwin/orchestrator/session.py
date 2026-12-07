@@ -54,8 +54,13 @@ class SessionRunner:
             trigger=trigger,
         )
         # Past experiments only: this session's own row is already in the ledger, and taking
-        # it for the previous one showed an empty verdict and filed lessons one off.
-        recent = [r for r in await self.ledger.recent_experiments(9) if r.id != experiment_id][:8]
+        # it for the previous one showed an empty verdict and filed lessons one off. A window
+        # wider than the prompt's list: runs of bare sessions are read as one line there.
+        recent = [
+            r
+            for r in await self.ledger.recent_experiments(prompts.RECENT_WINDOW + 1)
+            if r.id != experiment_id
+        ][: prompts.RECENT_WINDOW]
         previous = recent[0] if recent else None
         # Lichess losses the agent has not been told about: since the previous session started.
         since = previous.created_at if previous else None

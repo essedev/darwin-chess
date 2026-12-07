@@ -10,10 +10,13 @@ from datetime import datetime
 
 from darwin.config import Settings
 from darwin.ledger import models as m
+from darwin.ledger import runs
 from darwin.orchestrator.sandbox import Workbench
 from darwin.referee.judge import Phase
 
 NOTES_TAIL_CHARS = 4000
+RECENT_ENTRIES = 8  # lines of recent experiments in the session prompt
+RECENT_WINDOW = 100  # experiments read to fill them, runs of bare sessions being one line
 # The trigger of a reflection the host asked for with `make reflect`: it follows a change to
 # how the agent works, which its memory may still describe the old way (DECISIONS #32).
 ASKED = "asked"
@@ -230,7 +233,12 @@ def session_prompt(ctx: SessionContext) -> str:
         if last.lesson is None and last.status in {"accepted", "rejected"}:
             parts.append("Pass a one-line lesson about it as lesson_for_previous when you submit.")
         parts.append("\n## Recent experiments (newest first)")
-        parts += [_experiment_line(row) for row in ctx.recent]
+        starters = {job.experiment_id for job in ctx.jobs}
+        entries = runs.group(ctx.recent, lambda row: runs.is_bare(row, starters))
+        parts += [
+            _experiment_line(g[0]) if len(g) == 1 else f"- {runs.describe_run(g)}"
+            for g in entries[:RECENT_ENTRIES]
+        ]
     if ctx.jobs:
         parts.append("\n## Jobs")
         parts += [

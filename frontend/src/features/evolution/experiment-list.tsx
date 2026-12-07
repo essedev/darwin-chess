@@ -6,6 +6,7 @@ import { useI18n } from '@/i18n/context'
 import { useExperimentPage } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { ExperimentRow } from './experiment-row'
+import { SessionRunRow } from './session-run-row'
 
 const PER_PAGE = 10
 
@@ -20,7 +21,7 @@ const FILTERS = {
 type Filter = keyof typeof FILTERS
 const ORDER: Filter[] = ['all', 'accepted', 'rejected', 'unsubmitted', 'error']
 
-/** Every experiment, newest first, ten at a time, filtered by outcome. */
+/** Every experiment, newest first, ten lines at a time, filtered by outcome. */
 export function ExperimentList() {
   const { t, f } = useI18n()
   const [filter, setFilter] = useState<Filter>('all')
@@ -33,7 +34,9 @@ export function ExperimentList() {
   const count = (key: Filter) =>
     counts ? (key === 'all' ? counts.total : FILTERS[key].reduce((sum, status) => sum + (counts[status] ?? 0), 0)) : null
   const shown = count(filter)
-  const first = (cursors.length - 1) * PER_PAGE + 1
+  // Experiments, not lines: a run of sessions without a submission is one line of many.
+  const first = (page.data?.position ?? 0) + 1
+  const last = first - 1 + items.reduce((sum, item) => sum + (item.type === 'run' ? item.count : 1), 0)
   const choose = (next: Filter) => {
     setFilter(next)
     setCursors([null])
@@ -74,13 +77,13 @@ export function ExperimentList() {
       ) : (
         <>
           <ol className={cn('grid gap-0.5 transition-opacity', page.isPlaceholderData && 'opacity-60')}>
-            {items.map((e) => (
-              <ExperimentRow key={e.id} experiment={e} />
-            ))}
+            {items.map((item) =>
+              item.type === 'run' ? <SessionRunRow key={`run-${item.last_id}`} run={item} /> : <ExperimentRow key={item.id} experiment={item} />,
+            )}
           </ol>
           <div className="flex items-center justify-between gap-3 text-[13px] text-muted-foreground">
             <span className="tabular-nums">
-              {shown !== null && t('experiments.range', { from: f.num(first), to: f.num(first + items.length - 1), of: f.num(shown) })}
+              {shown !== null && t('experiments.range', { from: f.num(first), to: f.num(last), of: f.num(shown) })}
             </span>
             <span className="flex gap-1.5">
               <PageButton disabled={cursors.length === 1} onClick={() => setCursors((all) => all.slice(0, -1))}>

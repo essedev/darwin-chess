@@ -7,7 +7,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from darwin.ledger import commentary, job_links, strength
+from darwin.ledger import commentary, job_links, runs, strength
 from darwin.ledger import models as m
 from darwin.ledger.lichess import performance
 from darwin.ledger.queries import gate_view, match_view
@@ -104,11 +104,16 @@ async def generations_detail(ledger: Ledger) -> list[dict[str, Any]]:
     return rows[::-1]
 
 
+ENTRY_BATCH = 100  # rows read at a time while filling a page of entries
+
+
 async def experiments_page(
     ledger: Ledger, limit: int, before_id: int | None, statuses: Sequence[str] = ()
 ) -> dict[str, Any]:
-    """Experiments of any kind, newest first, `limit` at a time below `before_id`, only with
-    one of `statuses` when given; `counts` are per status over every experiment."""
+    """Experiments of any kind, newest first, `limit` entries at a time below `before_id`,
+    only with one of `statuses` when given. An entry is one experiment, or a run of bare
+    sessions read as one (`runs`). `counts` are per status over every experiment; `position`
+    is how many experiments of the filter are newer than the page."""
     async with ledger.session() as s:
         counts = {
             status: int(n)
@@ -117,13 +122,44 @@ async def experiments_page(
             )
         }
         query = select(m.Experiment)
+        newer = select(func.count()).select_from(m.Experiment)
         if statuses:
             query = query.where(m.Experiment.status.in_(statuses))
+            newer = newer.where(m.Experiment.status.in_(statuses))
+        position = 0
         if before_id is not None:
-            query = query.where(m.Experiment.id < before_id)
-        rows = (await s.scalars(query.order_by(m.Experiment.id.desc()).limit(limit + 1))).all()
-        more = len(rows) > limit
-        rows = rows[:limit]
+            position = int(await s.scalar(newer.where(m.Experiment.id >= before_id)) or 0)
+        # Rows until the page's last entry is closed: a run ends only at the row after it.
+        fetched: list[m.Experiment] = []
+        starters: set[int] = set()  # the fetched experiments that started a job
+
+        def bare(row: m.Experiment) -> bool:
+            return runs.is_bare(row, starters)
+
+        cursor = before_id
+        while True:
+            batch_query = query if cursor is None else query.where(m.Experiment.id < cursor)
+            batch = (
+                await s.scalars(batch_query.order_by(m.Experiment.id.desc()).limit(ENTRY_BATCH))
+            ).all()
+            if batch:
+                cursor = batch[-1].id
+                fetched += batch
+                starters.update(
+                    (
+                        await s.scalars(
+                            select(m.Job.experiment_id).where(
+                                m.Job.experiment_id.in_([r.id for r in batch])
+                            )
+                        )
+                    ).all()
+                )
+            groups = runs.group(fetched, bare)
+            if len(groups) > limit or len(batch) < ENTRY_BATCH:
+                break
+        more = len(groups) > limit
+        groups = groups[:limit]
+        rows = [row for g in groups for row in g]
         ids = [r.id for r in rows]
         gates = (
             await s.scalars(
@@ -168,8 +204,9 @@ async def experiments_page(
     for gate in gates:
         gates_of.setdefault(gate.experiment_id, []).append(gate_view(gate))
     match_of = {x.experiment_id: match_view(x) for x in matches}  # ascending: the latest wins
-    items = [
-        {
+    views = {
+        e.id: {
+            "type": "experiment",
             "id": e.id,
             "kind": e.kind,
             "phase": e.phase,
@@ -193,11 +230,32 @@ async def experiments_page(
             "jobs_read": sorted(read.get(e.id, set())),
         }
         for e in rows
-    ]
+    }
+    items = [views[g[0].id] if len(g) == 1 else _run_view([views[e.id] for e in g]) for g in groups]
     return {
         "items": items,
         "next_before_id": rows[-1].id if more else None,
+        "position": position,
         "counts": {"total": sum(counts.values()), **counts},
+    }
+
+
+def _run_view(sessions: list[dict[str, Any]]) -> dict[str, Any]:
+    """A run of bare sessions, newest first as they come: its span, its total cost, the jobs
+    it read, and each session in brief."""
+    return {
+        "type": "run",
+        "first_id": sessions[-1]["id"],
+        "last_id": sessions[0]["id"],
+        "count": len(sessions),
+        "created_at": sessions[-1]["created_at"],
+        "finished_at": sessions[0]["finished_at"],
+        "cost_usd": sum(x["cost_usd"] for x in sessions),
+        "jobs_read": sorted({job for x in sessions for job in x["jobs_read"]}),
+        "sessions": [
+            {k: x[k] for k in ("id", "trigger", "created_at", "finished_at", "cost_usd")}
+            for x in sessions
+        ],
     }
 
 

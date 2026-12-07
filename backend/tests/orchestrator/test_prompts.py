@@ -136,3 +136,22 @@ def test_an_asked_reflection_says_the_rules_changed() -> None:
     assert "how you work has changed" not in periodic
     iteration = session_prompt(replace(context(), trigger=prompts.ASKED))
     assert "how you work has changed" not in iteration
+
+
+def test_a_run_of_bare_sessions_is_one_line_and_a_job_breaks_it() -> None:
+    def unsubmitted(id: int, lesson: str | None = None) -> m.Experiment:
+        return m.Experiment(id=id, kind="iteration", phase="evolution", status="unsubmitted",
+                            lesson=lesson, base_commit="c" * 40, trigger="continue")  # fmt: skip
+
+    recent = [unsubmitted(n) for n in range(40, 20, -1)]
+    recent += [unsubmitted(20, lesson="Probes lie"), unsubmitted(19), unsubmitted(18)]
+    job = m.Job(id=5, experiment_id=19, status="running", command="farm", purpose="games")
+    text = session_prompt(replace(context(), recent=recent, jobs=[job]))
+    lines = text.split("## Recent experiments (newest first)\n")[1].split("\n\n")[0].splitlines()
+    assert lines == [
+        "- #21 to #40 [evolution] unsubmitted: 20 sessions in a row ended without a "
+        "submission, a lesson or a job",
+        "- #20 [evolution] unsubmitted: (no submission) | lesson: Probes lie",
+        "- #19 [evolution] unsubmitted: (no submission)",
+        "- #18 [evolution] unsubmitted: (no submission)",
+    ]

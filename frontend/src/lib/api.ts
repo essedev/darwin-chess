@@ -389,6 +389,7 @@ export type GenerationDetail = {
 }
 
 export type ExperimentRow = {
+  type: 'experiment'
   id: number
   kind: 'iteration' | 'reflection'
   phase: Phase
@@ -413,9 +414,27 @@ export type ExperimentRow = {
   jobs_read: number[]
 }
 
+/**
+ * Consecutive sessions that ended without a submission, a lesson or a job, read as one entry:
+ * an agent waiting on a long job, for example. Newest first, like the list.
+ */
+export type SessionRun = {
+  type: 'run'
+  first_id: number
+  last_id: number
+  count: number
+  created_at: string
+  finished_at: string | null
+  cost_usd: number
+  jobs_read: number[]
+  sessions: { id: number; trigger: string; created_at: string; finished_at: string | null; cost_usd: number }[]
+}
+
 export type ExperimentPage = {
-  items: ExperimentRow[]
+  items: (ExperimentRow | SessionRun)[]
   next_before_id: number | null
+  /** How many experiments of the filter are newer than this page. */
+  position: number
   counts?: Record<string, number> & { total: number }
 }
 

@@ -17,7 +17,7 @@ import chess
 from fastapi import FastAPI, Header, HTTPException, Request
 
 from darwin.config import Settings
-from darwin.ledger import lichess
+from darwin.ledger import lichess, runs
 from darwin.ledger import models as m
 from darwin.ledger.store import Ledger
 from darwin.orchestrator import sandbox
@@ -159,13 +159,17 @@ class SessionTools:
         rows = (
             await self.ledger.search_experiments(query, limit)
             if query
-            else await self.ledger.recent_experiments(limit)
+            else await self.ledger.recent_experiments(RECENT_WINDOW)
         )
         if not rows:
             return "No experiments found."
+        starters = {job.experiment_id for job in await self.ledger.jobs()}
         lines = []
-        for row in rows:
-            lines.append(_describe(row, await self.ledger.gates_of(row.id)))
+        for group in runs.group(rows, lambda row: runs.is_bare(row, starters))[:limit]:
+            if len(group) > 1:
+                lines.append(runs.describe_run(group))
+                continue
+            lines.append(_describe(group[0], await self.ledger.gates_of(group[0].id)))
         return "\n".join(lines)
 
     async def run_job(self, params: dict[str, Any]) -> str:
@@ -218,6 +222,7 @@ class SessionTools:
         return "\n\n".join([head, *(_describe_loss(row) for row in rows)])
 
 
+RECENT_WINDOW = 200  # experiments read for the recent list: a run of bare ones is one line
 MAX_PURPOSE = 200  # one sentence, shown on the public site
 DEFAULT_WAIT_HOURS = 4.0
 MIN_WAIT_HOURS = 0.25

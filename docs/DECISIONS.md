@@ -267,3 +267,13 @@ After #32 a session can end without a submission, and the next one started two m
 The agent now says when it waits: the `wait` tool ends the session and holds the next one until the first event, a job's end (`job_done:<id>`) or a verdict (`verdict:<id>`), or until the hours it gives pass (default 4, at most the job ceiling), which wakes it as `wait_over`. An event that came during the waiting session wakes the next one at once; a drain or `make reflect` ends the wait too. A session that ends without `wait` or `submit` is still followed by the next one two minutes later. The wait lives in the orchestrator's memory: a restart of `core` starts a session at once, as before.
 
 Rejected: guessing an idle session from its length, cost or workbench (sessions of fifteen minutes of study without a commit are real work, and a short one can be a decision); holding every unsubmitted session while a job runs, which throttles the agent that works alongside its job; excluding short sessions from the reflection count, which treats the symptom.
+
+## #34 A run of bare sessions is read as one entry, and the ledger keeps every row
+
+Status: active. Date: 2026-12-07.
+
+The waits of #33 left runs of sessions that say nothing but their number: an iteration ended unsubmitted, with no lesson and no job started (a bare session). On the site they filled Evolution ten at a time; in the agent's prompt the eight recent experiments, and the first lines of its `experiments` tool, were all "(no submission)", pushing out the verdicts it learns from.
+
+Two or more bare sessions in a row are now read as one entry wherever sessions are listed: Evolution shows "N sessions without a submission" with its span, cost and the jobs it read, and opens on the link to each session; the session prompt and the `experiments` tool write one line, `#313 to #379 ... N sessions in a row ended without a submission, a lesson or a job`. A page of `/api/experiments` counts entries, not rows, reading on until its last run is closed, and says how many experiments are newer (`position`) so the range stays in experiments. A status filter groups what it brings together: without the reflections between them, the unsubmitted sessions of a day are one run. The same rule groups the past, with no migration.
+
+Rejected: merging the rows in the ledger, which is append-only, leaves holes in the ids the agent's notes cite and cannot be undone; grouping in the browser, which splits a run across pages and breaks the counts; telling idle sessions from real ones by length or cost, which #33 already rejects (a bare run can hold a session of study, and the line says only what the record holds).
