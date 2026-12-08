@@ -128,9 +128,10 @@ async def test_a_job_outlives_a_restart_of_core(
         await started_experiment(ledger), "sleep 4; touch /job/out/finished", "A job", hours=0.05
     )
     # core stops: its watcher is cancelled, the startup cleanup runs, a new process recovers.
-    for watcher in list(before._watchers):
+    watchers = list(before._watchers.values())
+    for watcher in watchers:
         watcher.cancel()
-    await asyncio.gather(*before._watchers, return_exceptions=True)
+    await asyncio.gather(*watchers, return_exceptions=True)
     await docker.remove_instance_containers(settings)
     finished = asyncio.Event()
 
@@ -184,3 +185,37 @@ async def test_a_running_job_shows_what_it_printed_so_far(
     await docker.run([settings.docker_bin, "kill", f"darwin-job-{job_id}"], 60)
     await asyncio.wait_for(finished.wait(), 60)
     assert await jobs.live_log(job_id) is None  # its container is gone
+
+
+async def test_a_stopped_job_keeps_its_output_and_frees_the_slot(
+    tmp_path: Path, ledger: Ledger, images: None
+) -> None:
+    settings = settings_for(tmp_path)
+    woken: list[int] = []
+
+    async def done(job_id: int) -> None:
+        woken.append(job_id)
+
+    jobs = Jobs(settings, ledger, on_done=done)
+    experiment = await started_experiment(ledger)
+    job_id = await jobs.start(
+        experiment, "echo 100 games; echo partial > /job/out/m.log; sleep 60", "A job", hours=0.05
+    )
+    for _ in range(50):  # until it has printed
+        if await jobs.live_log(job_id):
+            break
+        await asyncio.sleep(0.2)
+    await jobs.stop(job_id)
+    [job] = await ledger.jobs()
+    assert (job.status, job.reason) == ("killed", "stopped by the agent")
+    assert "100 games" in (job.log_tail or "")
+    assert (settings.data_dir / "jobs" / str(job_id) / "out" / "m.log").read_text() == "partial\n"
+    assert woken == []  # the agent stopped it: no job_done
+    with pytest.raises(JobError, match="not running"):
+        await jobs.stop(job_id)
+    second = await jobs.start(experiment, "true", "Another job", hours=0.05)
+    for _ in range(300):  # its watcher removes the container: none is left for other tests
+        if woken:
+            break
+        await asyncio.sleep(0.2)
+    assert woken == [second]

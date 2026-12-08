@@ -24,6 +24,8 @@ log = logging.getLogger(__name__)
 
 MAX_RUNNING = 1
 LOG_TAIL_LINES = 40
+STOPPED = "stopped by the agent"  # the cause a stop writes first, like "time limit"
+STOP_WAIT_S = 60.0
 DISK_CHECK_EVERY_S = 30.0
 GB = 1024**3
 
@@ -51,7 +53,8 @@ class Jobs:
         self.settings = settings
         self.ledger = ledger
         self.on_done = on_done
-        self._watchers: set[asyncio.Task[None]] = set()
+        self._watchers: dict[int, asyncio.Task[None]] = {}
+        self._stopping: set[int] = set()
 
     @property
     def root(self) -> Path:
@@ -73,6 +76,22 @@ class Jobs:
         if logs.returncode != 0 or logs.timed_out:
             return None
         return (logs.stdout + logs.stderr)[-4000:]
+
+    async def stop(self, job_id: int) -> None:
+        """Kills a running job and returns once it is recorded as killed, its output and log
+        tail kept. The agent asked for it, so no job_done event follows."""
+        watcher = self._watchers.get(job_id)
+        running = {job.id for job in await self.ledger.jobs(running_only=True)}
+        if job_id not in running or watcher is None:
+            raise JobError(f"job {job_id} is not running")
+        self._stopping.add(job_id)
+        killed = await docker.run(
+            [self.settings.docker_bin, "kill", f"darwin-job-{int(job_id)}"], 60
+        )
+        if killed.returncode != 0 and not watcher.done():
+            self._stopping.discard(job_id)
+            raise JobError(f"could not stop job {job_id}: {killed.stderr.strip()[-300:]}")
+        await asyncio.wait_for(asyncio.shield(watcher), STOP_WAIT_S)
 
     async def delete(self, job_id: int) -> float:
         """Removes a finished job's files; returns the GB freed."""
@@ -169,8 +188,8 @@ ln -s /tmp/target /jobs/{job_id}/src/target
 
     def _watch_in_background(self, job_id: int, run_id: str, seconds: float, out: Path) -> None:
         task = asyncio.create_task(self._watch(job_id, run_id, seconds, out))
-        self._watchers.add(task)
-        task.add_done_callback(self._watchers.discard)
+        self._watchers[job_id] = task
+        task.add_done_callback(lambda _: self._watchers.pop(job_id, None))
 
     async def _watch(self, job_id: int, run_id: str, seconds: float, out: Path) -> None:
         name = f"darwin-job-{job_id}"
@@ -189,6 +208,8 @@ ln -s /tmp/target /jobs/{job_id}/src/target
             tail = (logs.stdout + logs.stderr)[-4000:]
             if killed_for is not None:
                 await self.ledger.finish_job(job_id, "killed", None, f"{killed_for}\n{tail}")
+            elif job_id in self._stopping:
+                await self.ledger.finish_job(job_id, "killed", None, f"{STOPPED}\n{tail}")
             elif waited.timed_out:
                 await self.ledger.finish_job(job_id, "killed", None, f"time limit\n{tail}")
             else:
@@ -200,6 +221,9 @@ ln -s /tmp/target /jobs/{job_id}/src/target
         # Not in a finally: when core stops, the watcher is cancelled and the job keeps
         # running for the next start to adopt.
         await docker.remove_run_containers(self.settings, run_id)
+        if job_id in self._stopping:
+            self._stopping.discard(job_id)  # the agent stopped it and knows
+            return
         await self.on_done(job_id)
 
     async def recover(self) -> None:

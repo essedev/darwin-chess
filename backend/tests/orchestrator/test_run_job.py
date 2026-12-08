@@ -60,3 +60,13 @@ async def test_a_running_job_reads_with_its_clock_and_log_so_far(
     status = await session.run_job({"action": "status"})
     assert f"job {job}: running for 0.0 of its 20 hours A long match" in status
     assert "log so far: 180 games score 0.528" in status
+
+
+async def test_stopping_a_job_that_is_not_running_is_refused(
+    tmp_path: Path, ledger: Ledger
+) -> None:
+    session, experiment = await tools(tmp_path, ledger)
+    job = await ledger.start_job(experiment, "true", "Done already", 1, 1)
+    await ledger.finish_job(job, "done", 0, "")
+    with pytest.raises(ToolError, match="not running"):
+        await session.run_job({"action": "stop", "job_id": job})

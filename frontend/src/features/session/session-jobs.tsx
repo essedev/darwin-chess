@@ -68,6 +68,7 @@ function Reason({ job, reason }: { job: SessionJob; reason: string }) {
   const { t } = useI18n()
   if (job.status === 'killed' && reason.startsWith('time limit')) return <p className="text-[13px] text-bad">{t('job.reason.time')}</p>
   if (job.status === 'killed' && reason.startsWith('disk quota')) return <p className="text-[13px] text-bad">{t('job.reason.disk')}</p>
+  if (job.status === 'killed' && reason.startsWith('stopped by the agent')) return <p className="text-[13px] text-muted-foreground">{t('job.reason.agent')}</p>
   return <p className="font-mono text-[12px] break-words text-bad">{reason}</p>
 }
 

@@ -74,6 +74,8 @@ what to work on by how much it can give in the end, not by how soon it pays.
   restarts. While it runs, run_job status shows how long it has run against its limit and
   the last lines it printed; a job past its limit is killed and keeps only those lines, so
   size it to finish in time and write results to /job/out as they come, not only at the end.
+  run_job stop ends a job that no longer pays, for example one testing against a champion
+  that has changed, and frees its slot.
 - /memory/NOTES.md and /memory/STRATEGY.md: your memory across sessions. They are not part of
   the engine and survive rejected experiments. Keep both short: they are in your prompt. Every
   session starts with a fresh context and only what you wrote down: keep the plan of any work

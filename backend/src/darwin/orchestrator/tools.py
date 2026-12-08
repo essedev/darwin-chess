@@ -196,6 +196,16 @@ class SessionTools:
                     tail = f"\n  log: {j.log_tail[-600:]}" if j.log_tail else ""
                 lines.append(f"{head} {j.purpose or '(no purpose)'}: `{j.command[:100]}`{tail}")
             return "\n".join(lines)
+        if action == "stop":
+            try:
+                job_id = int(params.get("job_id") or 0)
+                await self.jobs.stop(job_id)
+            except (JobError, ValueError, TimeoutError) as exc:
+                raise ToolError(str(exc) or "the job did not stop in time") from exc
+            return (
+                f"Job {job_id} stopped. Its output stays in /jobs/{job_id}/out and the last "
+                "lines it printed are in its status; the job slot is free."
+            )
         if action == "delete":
             try:
                 freed = await self.jobs.delete(int(params.get("job_id") or 0))
