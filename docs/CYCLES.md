@@ -2,6 +2,21 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 8: an agent that waits, and sees its jobs while they run (2026-12-03 to 2026-12-08)
+
+**Goal**: stop the empty sessions the long horizon produced while the agent waited on a long job, and let it read and end the jobs it waits on.
+
+**Done**:
+- Reflection: one asked with `make reflect` is told the rules changed, and asked to reread the system prompt and rewrite its memory for the rules as they are (#32).
+- Waiting (#33): on 7 December the agent started job 33, a 20-hour match, and from 18:20 ended a session every two minutes (#313 to #379 and on), about sixty in three hours with seven reflections, each one checking the job and stopping. The `wait` tool now ends the session and holds the next one until a job ends, a verdict arrives, a reflection is asked or the hours the agent gave pass.
+- Bare sessions (#34): two or more in a row without a submission, a lesson or a job are one entry on Evolution, in the session prompt and in the `experiments` tool; the ledger keeps every row.
+- Jobs: `run_job` status gives a running job's clock against its limit and the lines it printed so far, and the session prompt carries the clock and the last line; the system prompt asks to size jobs to their limit and write results as they come. Job 33 had asked for 2,400 games in 20 hours and played about 55 an hour, so its limit would stop it around game 1,100. `run_job stop` ends a job that no longer pays: it keeps the output and the log tail, frees the slot, and no `job_done` follows.
+- Site changelog 0.7.1.
+
+**Decisions**: #33 (the agent ends a session with `wait`), #34 (a run of bare sessions is one entry, the ledger keeps every row); #32 updated for the asked reflection.
+
+**Next step**: see whether waits replace the idle sessions and whether the agent sizes and stops its jobs on its own; keep judging #32 (see `ROADMAP.md`).
+
 ## Cycle 7: a long horizon, on a workbench that persists (2026-11-28 to 2026-12-03)
 
 **Goal**: show what the jobs feed into, count the site's visits, and take the agent out of the one small accepted step per session once the champions stopped moving the strength measured outside self-play.
