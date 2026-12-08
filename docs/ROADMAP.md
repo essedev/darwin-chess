@@ -6,6 +6,6 @@ The experiment has been running 24/7 on the server since 25 November: agent at h
 
 ## Milestones
 
-- [ ] **The long horizon on trial** (per DECISIONS #32): after the deploy, `make reflect` so the strategy is rewritten under the new setup at once. Then judge over the next reflections: whether the agent picks a piece of work of days and keeps its plan in `/memory`, whether its jobs grow past local matches, whether the workbench piles up rejected changes it never drops, and whether the ladder alone, not only the joint Elo, moves again.
+- [ ] **The long horizon on trial** (per DECISIONS #32): the rewrite under the new setup is done (reflections #387 and before). Judge over the next reflections: whether the agent picks a piece of work of days and keeps its plan in `/memory`, whether its jobs grow past local matches, whether the workbench piles up rejected changes it never drops, and whether the ladder alone, not only the joint Elo, moves again.
 - [ ] **Tuning the server**: a one-hour load test to tune cores and parallel games (the Air has no fan). The referee is the bottleneck, not the budget: 3 games in parallel keep about 3 of the 10 cores busy (engines think one at a time), about 420 games an hour, three verdicts a day. Candidate: 5 games in parallel, measured on games per hour and on each engine's nodes per second over time, now that a job may take 4 cores too.
 - [ ] **M6 Opening book**: a book filtered by Stockfish instead of the random one the referee generates (per DECISIONS #10). The anchor ladder is already done.
