@@ -27,7 +27,8 @@ export function Stage(props: {
   onTab: (tab: Tab) => void
 }) {
   const { data, game, lichess, tab } = props
-  const { t } = useI18n()
+  const i18n = useI18n()
+  const { t } = i18n
   const live = lichess.data?.live ?? null
   const running = data.current?.status === 'running' ? data.current : null
   const work = tab === 'arena' && !game && !data.on_trial ? data.current : null
@@ -48,7 +49,8 @@ export function Stage(props: {
       )}
       <div id={`stage-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-w-0">
         {work ? (
-          <WorkCard experimentId={work.id} running={running !== null} streamed={props.events} />
+          <WorkCard experimentId={work.id} running={running !== null} streamed={props.events}
+                    waiting={data.waiting?.session === work.id ? waitingText(i18n, data) : undefined} />
         ) : tab === 'arena' ? (
           <ArenaGame data={data} game={game} />
         ) : (
@@ -145,7 +147,19 @@ function Caption({ events, agent }: { events: AgentEvent[]; agent: Ready['agent'
   )
 }
 
+/** "Waits for job #33 to end or a verdict, at the latest until 14:18". */
+function waitingText({ t, f }: I18n, data: Ready): string | undefined {
+  if (!data.waiting) return undefined
+  const jobs = data.jobs.running.map((j) => `#${j.id}`).join(', ')
+  const what = jobs && data.on_trial ? t('wait.jobOrVerdict', { jobs })
+    : jobs ? t('wait.job', { jobs })
+    : data.on_trial ? t('wait.verdict', { id: data.on_trial.id })
+    : t('wait.event')
+  return t('wait.until', { what, time: f.time(data.waiting.until) })
+}
+
 function captionLabel({ t }: I18n, agent: Ready['agent']) {
   if (agent === 'paused') return t('agent.paused')
+  if (agent === 'waiting') return t('caption.waiting')
   return agent === 'working' ? t('caption.thinking') : t('caption.last')
 }

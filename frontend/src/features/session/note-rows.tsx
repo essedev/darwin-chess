@@ -68,6 +68,7 @@ export function StatusRow({ status, sessionId, base }: { status: Status; session
       : status.state === 'judging' ? t('session.status.judging')
       : status.state === 'stopped' ? t('session.status.stopped', { reason: stopReason(i18n, reason) })
       : status.state === 'provider_error' ? t('session.status.provider_error')
+      : status.state === 'waiting' ? t('session.status.waiting', { n: Number(status.payload.hours) || 0 })
       : status.state
   return (
     <li className="flex items-center gap-3 p-2.5 text-center font-mono text-[12px] text-muted-foreground before:flex-1 before:border-t before:border-dashed before:content-[''] after:flex-1 after:border-t after:border-dashed after:content-['']">

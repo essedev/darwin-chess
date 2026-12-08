@@ -1,7 +1,7 @@
 """Read-only queries for the API and the dashboard."""
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -270,4 +270,33 @@ def job_view(j: m.Job) -> dict[str, Any]:
         "max_hours": j.max_hours,
         "created_at": j.created_at.isoformat(),
         "finished_at": j.finished_at.isoformat() if j.finished_at else None,
+    }
+
+
+async def waiting(
+    ledger: Ledger, latest: m.Experiment | None, now: datetime
+) -> dict[str, Any] | None:
+    """The wait the last session ended on, while it lasts: since its end, at most until
+    `hours` later (a job's end or a verdict ends it sooner). None when the last session did
+    not ask to wait, is still open, or its wait is over."""
+    if latest is None or latest.finished_at is None:
+        return None
+    async with ledger.session() as s:
+        events = (
+            await s.scalars(
+                select(m.AgentEvent)
+                .where(m.AgentEvent.experiment_id == latest.id, m.AgentEvent.kind == "status")
+                .order_by(m.AgentEvent.id.desc())
+            )
+        ).all()
+    asked = next((e for e in events if e.payload.get("state") == "waiting"), None)
+    if asked is None:
+        return None
+    until = latest.finished_at + timedelta(hours=float(asked.payload.get("hours") or 0))
+    if until <= now:
+        return None
+    return {
+        "session": latest.id,
+        "since": latest.finished_at.isoformat(),
+        "until": until.isoformat(),
     }

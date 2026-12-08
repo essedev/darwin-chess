@@ -149,6 +149,10 @@ class SessionTools:
             raise ToolError("hours must be a number") from exc
         hours = min(max(hours, MIN_WAIT_HOURS), self.settings.job_max_hours)
         self.wait_hours = hours
+        # For the site: the agent waits, at most this long from the session's end.
+        await self.ledger.add_event(
+            self.experiment_id, "status", {"state": "waiting", "hours": hours}
+        )
         return (
             f"This session is over: stop now. The next one starts when a job ends, a verdict "
             f"arrives or {hours:g} hours pass, whichever comes first. Your workbench and "

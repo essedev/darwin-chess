@@ -87,7 +87,9 @@ export type Overview =
       /** The experiment the referee is judging now (the queued ones are "judging" too). */
       on_trial?: Experiment | null
       previous: Experiment | null
-      agent: 'working' | 'idle' | 'paused'
+      agent: 'working' | 'waiting' | 'idle' | 'paused'
+      /** The wait the last session ended on: at most until `until`, sooner at a job's end or a verdict. */
+      waiting?: { session: number; since: string; until: string } | null
       spend: {
         usd: number
         sessions: number

@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
+from sqlalchemy import select
 
 from darwin.config import Settings
+from darwin.ledger import models as m
 from darwin.ledger.store import Ledger
 from darwin.orchestrator import loop
 from darwin.orchestrator.jobs import Jobs
@@ -36,6 +38,9 @@ async def test_wait_ends_the_session_with_the_hours_capped(tmp_path: Path, ledge
     text = await session.call("wait", {"hours": 100})
     assert session.wait_hours == 24.0
     assert text.startswith("This session is over")
+    async with ledger.session() as s:  # for the site: until when it waits
+        statuses = (await s.scalars(select(m.AgentEvent.payload))).all()
+    assert {"state": "waiting", "hours": 24.0} in statuses
     with pytest.raises(ToolError, match="called wait"):
         await session.call("experiments", {})
 

@@ -15,9 +15,10 @@ const TAIL = 8
 /**
  * What the agent is doing when there is no game on the board (concept D, variant A): the
  * action in progress in words, how long it has been at it or how long it still waits, and the
- * tail of the session's log, with the way to the whole session.
+ * tail of the session's log, with the way to the whole session. After a session that ended
+ * with `wait`, what the agent waits for and until when.
  */
-export function WorkCard(props: { experimentId: number; running: boolean; streamed: AgentEvent[] }) {
+export function WorkCard(props: { experimentId: number; running: boolean; streamed: AgentEvent[]; waiting?: string }) {
   const { experimentId, streamed } = props
   const i18n = useI18n()
   const { t, tn, f, lang } = i18n
@@ -33,12 +34,12 @@ export function WorkCard(props: { experimentId: number; running: boolean; stream
   return (
     <Panel
       hue="live"
-      title={t(live ? 'work.label' : 'work.labelOver', { id: experimentId })}
+      title={t(live ? 'work.label' : props.waiting ? 'work.labelWaiting' : 'work.labelOver', { id: experimentId })}
       action={live && start && <span className="font-mono text-[12px] text-muted-foreground tabular-nums">{clock(now - Date.parse(start))}</span>}
     >
       <p className="text-[20px] leading-tight font-semibold tracking-tight text-balance">
         {live ? (model.pending ? upper(model.pending.desc.text) : t('work.choosing'))
-          : ended ? t('work.endedAt', { time: f.time(ended) }) : t('session.over')}
+          : props.waiting ?? (ended ? t('work.endedAt', { time: f.time(ended) }) : t('session.over'))}
       </p>
       {live && <NowDetail i18n={i18n} model={model} now={now} />}
       <ol aria-label={t('work.tail')} className="mt-4 grid gap-0.5 rounded-[10px] bg-muted/70 px-3 py-2.5 font-mono text-[12.5px]">

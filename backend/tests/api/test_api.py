@@ -1,6 +1,7 @@
 import asyncio
 import json
 from collections.abc import Iterator
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -255,3 +256,46 @@ def test_the_board_follows_one_game_to_its_end_then_holds_it() -> None:
     assert follower.pick([first, second, third]) is second  # then the oldest still running
     batch = LiveGame("m2", 1, "candidate", "champion", fen)
     assert follower.pick([batch]) is batch  # a new batch: its own games
+
+
+def test_a_match_untouched_for_ten_minutes_leaves_the_board(tmp_path: Path) -> None:
+    match = tmp_path / "abc"
+    match.mkdir()
+    stream = match / "events.ndjson"
+    lines = [
+        {"event": "game_started", "game": 1, "white": "gen-38", "black": "stockfish-2800",
+         "start_fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"},
+        {"event": "move", "game": 1, "move": "e2e4"},
+        {"event": "game_finished", "game": 1, "result": "0-1", "termination": "mate"},
+    ]  # fmt: skip
+    stream.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
+    written = stream.stat().st_mtime
+    assert read_live_game(tmp_path, now=written + 599) is not None  # the finish shows a while
+    assert read_live_game(tmp_path, now=written + 601) is None
+
+
+def test_the_overview_says_until_when_the_agent_waits(client: TestClient, ledger_url: str) -> None:
+    seed(ledger_url)
+
+    async def go(hours: float) -> int:
+        ledger = Ledger(ledger_url)
+        exp = await ledger.start_experiment(
+            kind="iteration", phase=Phase.EVOLUTION, base_commit="0" * 40,
+            base_generation_id=0, trigger="continue",
+        )  # fmt: skip
+        await ledger.add_event(exp, "status", {"state": "waiting", "hours": hours})
+        await ledger.finish_experiment(exp, "unsubmitted")
+        await ledger.close()
+        return exp
+
+    waiting_session = asyncio.run(go(4.0))
+    body = client.get("/api/overview").json()
+    assert body["agent"] == "waiting"
+    waiting = body["waiting"]
+    assert waiting["session"] == waiting_session
+    since, until = (datetime.fromisoformat(waiting[k]) for k in ("since", "until"))
+    assert until - since == timedelta(hours=4)
+
+    asyncio.run(go(0.0))  # a wait already over: the agent is idle again
+    body = client.get("/api/overview").json()
+    assert (body["agent"], body["waiting"]) == ("idle", None)

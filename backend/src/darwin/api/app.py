@@ -131,6 +131,7 @@ async def overview(request: Request) -> dict[str, Any]:
     spent = await queries.spend(ledger, day_start(now))
     trial = await queries.on_trial(ledger)
     running = bool(latest) and latest[0].status in {"running", "judging"}
+    waiting = await queries.waiting(ledger, latest[0] if latest else None, now)
     quota = allowance(now, settings.daily_budget_usd)
     paused = spent["usd"] + settings.session_max_usd > quota
     return {
@@ -144,7 +145,8 @@ async def overview(request: Request) -> dict[str, Any]:
         "previous": await queries.experiment_view(ledger, previous[1])
         if len(previous) > 1
         else None,
-        "agent": "paused" if paused and not running else ("working" if running else "idle"),
+        "agent": "working" if running else "waiting" if waiting else "paused" if paused else "idle",
+        "waiting": waiting,
         "spend": {
             **spent,
             "budget": settings.daily_budget_usd,

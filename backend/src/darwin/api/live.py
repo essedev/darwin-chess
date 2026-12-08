@@ -65,6 +65,10 @@ def replay(start_fen: str, moves: list[str]) -> dict[str, Any]:
 
 
 HOLD_S = 3.0  # the final position of a finished game stays on the board this long
+# A stream untouched this long is a match that ended (or died): nothing is on the board. A
+# game in progress writes a move every few seconds; between two batches the referee pauses
+# for seconds. Before, the last position of the last match stayed on the board for hours.
+OVER_AFTER_S = 600.0
 
 
 class Follower:
@@ -100,11 +104,15 @@ def newest_match(matches_dir: Path) -> Path | None:
     return max(streams, key=lambda p: p.stat().st_mtime) if streams else None
 
 
-def read_live_game(matches_dir: Path, follower: Follower | None = None) -> dict[str, Any] | None:
-    """The game to show, with the match's tally. Without a follower (a one-off read): the
-    oldest game still running, else the last one."""
+def read_live_game(
+    matches_dir: Path, follower: Follower | None = None, now: float | None = None
+) -> dict[str, Any] | None:
+    """The game to show, with the match's tally; None when no match is being played. Without
+    a follower (a one-off read): the oldest game still running, else the last one."""
     stream = newest_match(matches_dir)
     if stream is None:
+        return None
+    if (now if now is not None else time.time()) - stream.stat().st_mtime > OVER_AFTER_S:
         return None
     games: dict[int, LiveGame] = {}
     for line in stream.read_text(errors="replace").splitlines():
