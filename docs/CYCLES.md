@@ -2,6 +2,19 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 9: what the Elo measures, a live board that does not lie (2026-12-08 to 2026-12-10)
+
+**Goal**: explain why the site gave gen-40 about 2,700 while the bot performed about 2,100 on Lichess, and stop the Live page from showing an old match as live.
+
+**Done**:
+- Live page: `/api/live` returned the newest match's last position forever, so the board showed gen-38's rating game as live for eleven hours. A stream still for ten minutes is now over; with no referee game the middle shows the bot's Lichess game if one is on, else the agent's session and, after a session ended with `wait`, what it waits for and until when (a `waiting` status event the tool records, read by the overview).
+- Elo (#35): gen-40 measured off the server against full-strength engines with a known CCRL rating (GNU Chess 6.2.9, Glaurung 2.2) at 8+0.08 and 120+1. Neither the server's load nor the short clock explains the gap: strength-limited Stockfish rates it about 200 above those engines, and Lichess bot ratings sit about 500 lower still. The anchors stay Stockfish alone; the Elo panel shows the Lichess performance beside it with the same weight and says the scales do not compare. README limits updated in both languages.
+- Build: check-prose v2, which exempts itself.
+
+**Decisions**: #35 (the Elo stays on the Stockfish scale, the Lichess performance beside it).
+
+**Next step**: keep judging the long horizon of #32 (see `ROADMAP.md`).
+
 ## Cycle 8: an agent that waits, and sees its jobs while they run (2026-12-03 to 2026-12-08)
 
 **Goal**: stop the empty sessions the long horizon produced while the agent waited on a long job, and let it read and end the jobs it waits on.

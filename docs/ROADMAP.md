@@ -2,7 +2,7 @@
 
 ## Current state
 
-The experiment has been running 24/7 on the server since 25 November: agent at high effort, referee, Lichess bot on the reigning champion and the public site on darwin.esse.dev. On 3 December the champion is gen-28, 2,368 ± 38 joint Elo, but the ladder alone has measured about 2,300 since gen-24: the self-play gains have stopped showing outside. From 3 December the agent works on a long horizon, on a workbench that persists (DECISIONS #32). The history is in `CYCLES.md`, the open work nobody is about to do in `BACKLOG.md`.
+The experiment has been running 24/7 on the server since 25 November: agent at high effort, referee, Lichess bot on the reigning champion and the public site on darwin.esse.dev. On 3 December the champion is gen-28, 2,368 ± 38 joint Elo, but the ladder alone has measured about 2,300 since gen-24: the self-play gains have stopped showing outside. From 3 December the agent works on a long horizon, on a workbench that persists (DECISIONS #32). On 10 December gen-40 stands at 2,698 ± 50 joint Elo, 2,660 from the ladder alone, and about 2,100 on Lichess: the two scales do not compare (DECISIONS #35). The history is in `CYCLES.md`, the open work nobody is about to do in `BACKLOG.md`.
 
 ## Milestones
 
