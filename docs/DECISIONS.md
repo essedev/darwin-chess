@@ -277,3 +277,20 @@ The waits of #33 left runs of sessions that say nothing but their number: an ite
 Two or more bare sessions in a row are now read as one entry wherever sessions are listed: Evolution shows "N sessions without a submission" with its span, cost and the jobs it read, and opens on the link to each session; the session prompt and the `experiments` tool write one line, `#313 to #379 ... N sessions in a row ended without a submission, a lesson or a job`. A page of `/api/experiments` counts entries, not rows, reading on until its last run is closed, and says how many experiments are newer (`position`) so the range stays in experiments. A status filter groups what it brings together: without the reflections between them, the unsubmitted sessions of a day are one run. The same rule groups the past, with no migration.
 
 Rejected: merging the rows in the ledger, which is append-only, leaves holes in the ids the agent's notes cite and cannot be undone; grouping in the browser, which splits a run across pages and breaks the counts; telling idle sessions from real ones by length or cost, which #33 already rejects (a bare run can hold a session of study, and the line says only what the record holds).
+
+## #35 The Elo stays on the Stockfish scale, with the Lichess performance beside it
+
+Status: active. Date: 2026-12-10.
+
+The site gave gen-40 2,698 ± 50 Elo while the bot performed about 2,100 on Lichess and lost to bots rated below 2,200. Four causes were measured on gen-40, playing its binary in the referee's containers off the server, 40 games a match:
+
+- not the server's load: of 638 rated Lichess games from gen-24 on, 16 overlapped a referee match (the bot declines challenges while one runs), and the games played during a job did not score worse (2,066 against 2,006 without);
+- not the rating's short clock: Stockfish calibrated `UCI_Elo` at 120+1 on CCRL 40/4, the ladder plays 8+0.08. Against Stockfish 2400, gen-40 scored 0.80 at 8+0.08 (2,641 ± 136, as on the server) and 0.925 at 120+1;
+- strength-limited Stockfish flatters: against full-strength engines with a known CCRL rating, GNU Chess 6.2.9 (about 2,660) and Glaurung 2.2 on one thread (about 2,818), gen-40 came out at 2,433 ± 111 and 2,517 ± 148 at 8+0.08, 2,580 ± 80 and 2,603 ± 110 at 120+1: about 200 below the Stockfish scale at the same clock. Limited Stockfish blunders on purpose, and an engine that punishes the blunders scores more than its strength. The two CCRL ratings come from different lists and years, so the level is known to a few tens of points more than the margins say;
+- the rest, from about 2,600 to about 2,100, is the distance between the CCRL lists and the pool of bots on Lichess, which rates engines much lower.
+
+The joint fit adds less than 40 (2,698 against 2,660 from the ladder alone), so it stays as #29 left it.
+
+The anchors stay Stockfish alone: one scale, readable and reproducible, over a ladder of several engines whose ratings come from different lists. The site instead shows the champion's Lichess performance beside the Stockfish Elo, with the same weight, and says that the two scales do not compare; the help gives the numbers above.
+
+Rejected: replacing the anchors with full-strength engines of known CCRL rating, which would move every estimate down by about 200 and fix the level better, at the cost of a second scale whose ratings are less sure than Stockfish's own and of a ladder to rebuild for the low rungs; leaving the Lichess performance as a footnote, which kept a visitor comparing 2,700 with the ratings of the bot's opponents.

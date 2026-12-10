@@ -23,9 +23,11 @@ export function History({ data, events, lichess }: { data: Ready; events: AgentE
 }
 
 /**
- * The absolute Elo with its margin is the headline: the gain over the previous champion says
- * only that the new one beats the old, and the two can disagree. The chart shows every rated
- * generation with its error bar, so a "drop" inside the margins reads as what it is.
+ * Two headline numbers with the same weight: the absolute Elo on the Stockfish scale, with its
+ * margin, and the champion's performance on Lichess. They are different scales (DECISIONS
+ * #35), and a visitor who saw only the first would compare it with the Lichess ratings of the
+ * bot's opponents. The chart shows every rated generation with its error bar, so a "drop"
+ * inside the margins reads as what it is.
  */
 function Strength({ data, lichess }: { data: Ready; lichess: LichessPerformance | undefined }) {
   const { t, tn, f } = useI18n()
@@ -35,24 +37,36 @@ function Strength({ data, lichess }: { data: Ready; lichess: LichessPerformance 
   const champion = data.generations.find((g) => g.id === data.champion.id)
   const own = champion && champion.elo_absolute !== null ? champion : null
   const shared = overlap(rated)
+  const games = lichess?.games ?? 0
+  const figure = 'font-mono text-[34px] leading-none font-medium tracking-[-0.06em] tabular-nums'
   return (
     <Panel title={t('elo.title')} help={t('elo.help')} hue="strength">
-      {own ? (
-        <>
-          <p className="flex items-baseline gap-2">
-            <b className="font-mono text-[44px] leading-none font-medium tracking-[-0.06em] text-[var(--hue)] tabular-nums">
-              {f.num(Math.round(own.elo_absolute ?? 0))}
+      <div className="grid grid-cols-2 gap-3">
+        {own ? (
+          <div className="min-w-0">
+            <b className={`${figure} block text-[var(--hue)]`}>{f.num(Math.round(own.elo_absolute ?? 0))}</b>
+            <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">
+              {own.elo_absolute_error != null && <span className="tabular-nums">± {f.num(Math.round(own.elo_absolute_error))} · </span>}
+              {t('elo.against', { gen: own.id })}
+            </p>
+          </div>
+        ) : (
+          <p className="text-[15px] leading-snug font-semibold tracking-tight">{t(data.champion.id === 0 ? 'elo.noChampion' : 'elo.notRated')}</p>
+        )}
+        {data.champion.id > 0 && (
+          <div className="min-w-0">
+            <b className={`${figure} block text-foreground`}>
+              {lichess && games >= MIN_PERFORMANCE_GAMES ? f.num(lichess.performance) : '–'}
             </b>
-            {own.elo_absolute_error != null && (
-              <span className="font-mono text-[16px] font-medium text-muted-foreground">± {f.num(Math.round(own.elo_absolute_error))}</span>
-            )}
-            <span className="font-mono text-[12px] font-medium text-muted-foreground">Elo</span>
-          </p>
-          <p className="mt-1.5 text-[12px] text-muted-foreground">{t('elo.against', { gen: own.id })}</p>
-        </>
-      ) : (
-        <p className="text-[20px] font-semibold tracking-tight">{t(data.champion.id === 0 ? 'elo.noChampion' : 'elo.notRated')}</p>
-      )}
+            <p className="mt-1.5 text-[12px] leading-snug text-muted-foreground">
+              {games >= MIN_PERFORMANCE_GAMES
+                ? t('elo.lichess', { games: tn('count.games', games) })
+                : t('elo.lichessFew', { games: tn('count.games', games) })}
+            </p>
+          </div>
+        )}
+      </div>
+      {own && data.champion.id > 0 && <p className="mt-2.5 text-[12px] leading-normal text-muted-foreground">{t('elo.scales')}</p>}
       {rated.length > 0 && (
         <div className="mt-3">
           <EloChart points={rated.slice(-6)} height={104} />
@@ -61,13 +75,6 @@ function Strength({ data, lichess }: { data: Ready; lichess: LichessPerformance 
       {rated.length > 1 && (
         <p className="mt-2 text-[12px] leading-normal text-muted-foreground">
           {shared ? t('elo.sameMargin', { gens: rated.slice(-6).map((p) => `gen-${p.id}`).join(', ') }) : t('elo.apart')}
-        </p>
-      )}
-      {lichess && (
-        <p className="mt-3.5 border-t pt-3 text-[12px] text-muted-foreground">
-          {lichess.games >= MIN_PERFORMANCE_GAMES
-            ? t('elo.lichess', { performance: f.num(lichess.performance), games: tn('count.games', lichess.games) })
-            : t('elo.lichessFew', { games: tn('count.games', lichess.games) })}
         </p>
       )}
     </Panel>

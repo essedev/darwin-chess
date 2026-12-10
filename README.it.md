@@ -106,7 +106,7 @@ make dev                       # API su :4730, dashboard su :4731
 ## Limiti
 
 - Un solo run, un solo modello, una sola macchina: i risultati sono una traiettoria, non una distribuzione.
-- L'Elo assoluto è misurato contro Stockfish a forza limitata; non è un rating FIDE né Lichess. I margini di ± 40-80 vengono da una stima congiunta che dà al guadagno sul genitore lo stesso valore contro Stockfish: i guadagni ottenuti contro se stessi spesso si riducono contro altri avversari, e uno SPRT fermato presto sovrastima il guadagno, quindi i margini non contano questo errore.
+- L'Elo assoluto è misurato contro Stockfish a forza limitata; non è un rating FIDE né Lichess, e il sito mostra accanto la performance su Lichess. Su gen-40 (dicembre 2026) la scala di Stockfish dava circa 2.700, i motori a piena forza con un rating CCRL noto circa 2.500-2.600 e Lichess circa 2.100: Stockfish a forza limitata sbaglia apposta, e i rating dei bot su Lichess stanno più in basso delle classifiche dei motori (DECISIONS #35). I margini di ± 40-80 vengono da una stima congiunta che dà al guadagno sul genitore lo stesso valore contro Stockfish: i guadagni ottenuti contro se stessi spesso si riducono contro altri avversari, e uno SPRT fermato presto sovrastima il guadagno, quindi i margini non contano questo errore.
 - I match usano un controllo del tempo breve (8+0.08): i guadagni ottenuti lì potrebbero non valere nelle partite più lente.
 - Haiku conosce le tecniche dei motori dal suo addestramento: l'esperimento misura quanto bene un agente applica idee note sotto un arbitro severo, non la scoperta.
 - Il libro di aperture lo genera l'arbitro (mosse casuali a materiale pari), non è ancora filtrato da Stockfish.
