@@ -4,8 +4,13 @@ API_PORT := 4730
 # `infisical login` once, then every target that needs them runs through here. The server
 # keeps its own .env, which `deploy` never copies.
 # A .env at the root wins: whoever has no access to Infisical copies .env.example and goes on
-# as before, and so does anyone when Infisical is down.
-SECRETS := $(if $(wildcard .env),,infisical run --silent --env=dev --)
+# as before, and so does anyone when Infisical is down. CI has no Infisical and sets its own.
+# Infisical overrides the variables already in the environment: to change one for a single
+# run, set it after $(SECRETS) (`$(SECRETS) env NAME=value cmd`) or use a .env.
+SECRETS := $(if $(or $(wildcard .env),$(CI)),,infisical run --silent --env=dev --)
+# The example that lists the names of each Infisical environment (make secrets-check env=<env>).
+SECRETS_EXAMPLE_dev := .env.example
+
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -125,14 +130,17 @@ genome-init: lab-build ## Create the empty genome (gen-0) from seed/
 	cp seed/CONTRACT.md genome/
 	cd genome && git add -A && git commit -qm "gen-0: empty seed" && git tag gen-0
 
-secrets-check: ## Compare .env.example with the secrets in Infisical (env=dev by default)
-	@# Required names are the uncommented ones in .env.example, optional ones are commented
+secrets-check: SECRETS_ENV = $(or $(env),dev)
+secrets-check: SECRETS_EXAMPLE = $(SECRETS_EXAMPLE_$(SECRETS_ENV))
+secrets-check: ## Compare the example with the secrets in Infisical (env=dev by default)
+	@# Required names are the uncommented ones in the example, optional ones are commented
 	@# (`# NAME=default`): a required name must be in Infisical, any name there must be in the example.
-	@{ sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/required \1/p; s/^#[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/optional \1/p' .env.example; \
-	   infisical export --silent --env=$(or $(env),dev) --format=dotenv | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/infisical \1/p'; } \
+	@test -n "$(SECRETS_EXAMPLE)" || { echo "secrets-check: no example for env=$(SECRETS_ENV), set SECRETS_EXAMPLE_$(SECRETS_ENV)"; exit 1; }
+	@{ sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/required \1/p; s/^#[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/optional \1/p' $(SECRETS_EXAMPLE); \
+	   infisical export --silent --env=$(SECRETS_ENV) --format=dotenv | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/infisical \1/p'; } \
 	| awk '{ seen[$$2] = seen[$$2] " " $$1 } \
 	  END { bad = 0; for (k in seen) { \
 	    if (seen[k] ~ /required/ && seen[k] !~ /infisical/) { print "missing in Infisical: " k; bad = 1 } \
-	    else if (seen[k] ~ /infisical/ && seen[k] !~ /required|optional/) { print "not in .env.example: " k; bad = 1 } }; \
+	    else if (seen[k] ~ /infisical/ && seen[k] !~ /required|optional/) { print "not in $(SECRETS_EXAMPLE): " k; bad = 1 } }; \
 	    exit bad }' \
-	&& echo "secrets-check: .env.example and Infisical ($(or $(env),dev)) agree"
+	&& echo "secrets-check: $(SECRETS_EXAMPLE) and Infisical ($(SECRETS_ENV)) agree"
