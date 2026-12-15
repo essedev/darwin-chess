@@ -1,5 +1,11 @@
 .DEFAULT_GOAL := help
 API_PORT := 4730
+# The development secrets come from Infisical (project in .infisical.yaml, environment dev):
+# `infisical login` once, then every target that needs them runs through here. The server
+# keeps its own .env, which `deploy` never copies.
+# A .env at the root wins: whoever has no access to Infisical copies .env.example and goes on
+# as before, and so does anyone when Infisical is down.
+SECRETS := $(if $(wildcard .env),,infisical run --silent --env=dev --)
 
 help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(firstword $(MAKEFILE_LIST)) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -10,20 +16,20 @@ install: ## Install dependencies
 	cd agent && pnpm install
 
 run-core: ## Run the experiment: orchestrator + referee (needs DARWIN_LLM_API_KEY)
-	cd backend && uv run python -m darwin.orchestrator
+	cd backend && $(SECRETS) uv run python -m darwin.orchestrator
 
 run-sessions: ## Only N trial sessions, then stop (n=)
 	@test -n "$(n)" || (echo "Usage: make run-sessions n=3" && exit 1)
-	cd backend && uv run python -m darwin.orchestrator --sessions $(n)
+	cd backend && $(SECRETS) uv run python -m darwin.orchestrator --sessions $(n)
 
 dev: ## Start API + dashboard in parallel
 	@trap 'kill 0' EXIT; \
-	(cd backend && uv run uvicorn darwin.api.app:app --reload --port $(API_PORT)) & \
+	(cd backend && $(SECRETS) uv run uvicorn darwin.api.app:app --reload --port $(API_PORT)) & \
 	(cd frontend && pnpm dev) & \
 	wait
 
 dev-be: ## API only
-	cd backend && uv run uvicorn darwin.api.app:app --reload --port $(API_PORT)
+	cd backend && $(SECRETS) uv run uvicorn darwin.api.app:app --reload --port $(API_PORT)
 
 dev-fe: ## Dashboard only
 	cd frontend && pnpm dev
