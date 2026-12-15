@@ -124,3 +124,15 @@ genome-init: lab-build ## Create the empty genome (gen-0) from seed/
 		git config user.name darwin-agent && git config user.email agent@darwin.local'
 	cp seed/CONTRACT.md genome/
 	cd genome && git add -A && git commit -qm "gen-0: empty seed" && git tag gen-0
+
+secrets-check: ## Compare .env.example with the secrets in Infisical (env=dev by default)
+	@# Required names are the uncommented ones in .env.example, optional ones are commented
+	@# (`# NAME=default`): a required name must be in Infisical, any name there must be in the example.
+	@{ sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/required \1/p; s/^#[[:space:]]*\([A-Za-z_][A-Za-z0-9_]*\)=.*/optional \1/p' .env.example; \
+	   infisical export --silent --env=$(or $(env),dev) --format=dotenv | sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/infisical \1/p'; } \
+	| awk '{ seen[$$2] = seen[$$2] " " $$1 } \
+	  END { bad = 0; for (k in seen) { \
+	    if (seen[k] ~ /required/ && seen[k] !~ /infisical/) { print "missing in Infisical: " k; bad = 1 } \
+	    else if (seen[k] ~ /infisical/ && seen[k] !~ /required|optional/) { print "not in .env.example: " k; bad = 1 } }; \
+	    exit bad }' \
+	&& echo "secrets-check: .env.example and Infisical ($(or $(env),dev)) agree"
