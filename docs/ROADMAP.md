@@ -6,5 +6,4 @@ The experiment ran 24/7 on the server from 25 November to 17 December: agent at 
 
 ## Milestones
 
-- [ ] **Tuning the server**: a one-hour load test to tune cores and parallel games (the Air has no fan). The referee is the bottleneck, not the budget: 3 games in parallel keep about 3 of the 10 cores busy (engines think one at a time), about 420 games an hour, three verdicts a day. Candidate: 5 games in parallel, measured on games per hour and on each engine's nodes per second over time, with a job's 4 cores counted in. More games an hour is one of the things resuming the agent would need (DECISIONS #36).
-- [ ] **M6 Opening book**: a book filtered by Stockfish instead of the random one the referee generates (per DECISIONS #10). The anchor ladder is already done.
+- [ ] **The pause holds** (per DECISIONS #36): over a week, the bot keeps playing gen-42 within Lichess's caps, every game gets its review and commentary, the daily ledger copy runs, and `core` stays near one core of load. What resuming the agent would take is in `BACKLOG.md`, under "Resuming the agent".

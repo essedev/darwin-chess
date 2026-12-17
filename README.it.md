@@ -48,38 +48,54 @@ Dettagli in [Architettura](docs/ARCHITECTURE.md), [Decisioni](docs/DECISIONS.md)
 
 ## Risultati
 
-L'Elo assoluto è la stima congiunta che mostra il sito (DECISIONS #29), al 3 dicembre 2026; il guadagno è quello del match che ha promosso il campione sul genitore.
+L'Elo assoluto è la stima congiunta che mostra il sito (DECISIONS #29), al 17 dicembre 2026; il guadagno è quello del match che ha promosso il campione sul genitore.
 
 | Data | Campione | Elo assoluto | Modifica | Guadagno sul genitore |
 |---|---|---|---|---|
 | 2026-11-25 | da gen-3 a gen-7 | fra 1.117 e 1.213, ± 52-56 | piccoli ritocchi della valutazione | fra +17 e +42 l'uno |
 | 2026-11-25 | gen-8 | 1.488 ± 82 | approfondimento iterativo con ordinamento MVV-LVA | +416 ± 149 |
 | 2026-11-25 | gen-9 | 1.691 ± 64 | ricerca di quiescenza | +470 ± 1.047 (match quasi a senso unico) |
-| 2026-11-26 | gen-10 | 1.772 ± 52 | tabella delle trasposizioni | +94 ± 36 |
+| 2026-11-26 | gen-10 | 1.771 ± 52 | tabella delle trasposizioni | +94 ± 36 |
 | 2026-11-26 | gen-11 | 1.826 ± 48 | null move pruning | +61 ± 28 |
 | 2026-11-26 | gen-12 | 1.841 ± 47 | late move reductions | +16 ± 11 |
-| 2026-11-26 | gen-13 | 1.893 ± 48 | history heuristic per ordinare le mosse | +51 ± 24 |
-| 2026-11-26 | gen-14 | 2.025 ± 46 | tabelle pezzo-casa graduate | +119 ± 37 |
-| 2026-11-26 | gen-15 | 2.113 ± 40 | ripetizioni valutate come patta nella ricerca | +84 ± 34 |
-| 2026-11-26 | gen-16 | 2.149 ± 36 | bonus più alto ai pedoni passati avanzati | +32 ± 19 |
-| 2026-11-26 | gen-17 | 2.178 ± 33 | più tempo per mossa | +32 ± 19 |
-| 2026-11-27 | gen-18 | 2.196 ± 32 | ricerca più selettiva sulle ultime mosse | +17 ± 12 |
-| 2026-11-27 | gen-19 | 2.218 ± 32 | un motore più veloce che gioca le stesse mosse | +24 ± 15 |
-| 2026-11-28 | gen-20 | 2.230 ± 32 | preferisce il matto più rapido | +19 ± 13 |
-| 2026-11-29 | gen-21 | 2.255 ± 32 | ricerca più profonda sulle mosse migliori | +37 ± 20 |
-| 2026-11-29 | gen-22 | 2.272 ± 32 | una ricerca più veloce | +30 ± 18 |
-| 2026-11-29 | gen-23 | 2.283 ± 33 | bonus per la coppia di alfieri | +20 ± 13 |
-| 2026-11-29 | gen-24 | 2.313 ± 34 | ricerca più profonda sulle mosse di scacco | +62 ± 28 |
-| 2026-12-01 | gen-25 | 2.330 ± 35 | tabella delle trasposizioni più grande, tenuta fra una mossa e l'altra | +27 ± 17 |
-| 2026-12-01 | gen-26 | 2.342 ± 35 | limite di profondità più alto quando il tempo lo consente | +17 ± 12 |
-| 2026-12-01 | gen-27 | 2.355 ± 36 | una ricerca più veloce che gioca le stesse mosse | +16 ± 12 |
-| 2026-12-02 | gen-28 | 2.368 ± 38 | null move più aggressivo in profondità | +16 ± 12 |
+| 2026-11-26 | gen-13 | 1.892 ± 48 | history heuristic per ordinare le mosse | +51 ± 24 |
+| 2026-11-26 | gen-14 | 2.024 ± 46 | tabelle pezzo-casa graduate | +119 ± 37 |
+| 2026-11-26 | gen-15 | 2.112 ± 40 | ripetizioni valutate come patta nella ricerca | +84 ± 34 |
+| 2026-11-26 | gen-16 | 2.147 ± 36 | bonus più alto ai pedoni passati avanzati | +32 ± 19 |
+| 2026-11-26 | gen-17 | 2.177 ± 33 | più tempo per mossa | +32 ± 19 |
+| 2026-11-27 | gen-18 | 2.195 ± 32 | ricerca più selettiva sulle ultime mosse | +17 ± 12 |
+| 2026-11-27 | gen-19 | 2.216 ± 32 | un motore più veloce che gioca le stesse mosse | +24 ± 15 |
+| 2026-11-28 | gen-20 | 2.228 ± 32 | preferisce il matto più rapido | +19 ± 13 |
+| 2026-11-29 | gen-21 | 2.252 ± 32 | ricerca più profonda sulle mosse migliori | +37 ± 20 |
+| 2026-11-29 | gen-22 | 2.268 ± 32 | una ricerca più veloce | +30 ± 18 |
+| 2026-11-29 | gen-23 | 2.279 ± 32 | bonus per la coppia di alfieri | +20 ± 13 |
+| 2026-11-29 | gen-24 | 2.305 ± 32 | ricerca più profonda sulle mosse di scacco | +62 ± 28 |
+| 2026-12-01 | gen-25 | 2.320 ± 31 | tabella delle trasposizioni più grande, tenuta fra una mossa e l'altra | +27 ± 17 |
+| 2026-12-01 | gen-26 | 2.331 ± 31 | limite di profondità più alto quando il tempo lo consente | +17 ± 12 |
+| 2026-12-01 | gen-27 | 2.343 ± 31 | una ricerca più veloce che gioca le stesse mosse | +16 ± 12 |
+| 2026-12-02 | gen-28 | 2.354 ± 32 | null move più aggressivo in profondità | +16 ± 12 |
+| 2026-12-03 | gen-29 | 2.393 ± 34 | valutazione più veloce, stesse decisioni | +45 ± 22 |
+| 2026-12-04 | gen-30 | 2.438 ± 35 | più tempo sulle posizioni incerte | +82 ± 32 |
+| 2026-12-05 | gen-31 | 2.452 ± 35 | motore più veloce, stesse mosse | +22 ± 15 |
+| 2026-12-06 | gen-32 | 2.463 ± 36 | tabella delle trasposizioni più efficiente | +18 ± 13 |
+| 2026-12-06 | gen-33 | 2.481 ± 39 | futility pruning: salta le mosse senza speranza vicino alle foglie | +62 ± 27 |
+| 2026-12-06 | gen-34 | 2.502 ± 41 | rilevamento degli attacchi e ordinamento delle mosse più veloci | +56 ± 25 |
+| 2026-12-07 | gen-35 | 2.511 ± 41 | bonus per gli attacchi ai pezzi più forti | +15 ± 11 |
+| 2026-12-07 | gen-36 | 2.538 ± 39 | piccola rete addestrata sopra la valutazione scritta a mano | +63 ± 27 |
+| 2026-12-07 | gen-37 | 2.568 ± 38 | attacchi e pezzi in presa nella valutazione | +49 ± 24 |
+| 2026-12-07 | gen-38 | 2.601 ± 38 | catture perdenti scartate con lo static exchange evaluation | +54 ± 25 |
+| 2026-12-09 | gen-39 | 2.617 ± 39 | un pacchetto di piccole modifiche alla ricerca | +24 ± 15 |
+| 2026-12-10 | gen-40 | 2.685 ± 43 | la rete riaddestrata su etichette di una ricerca a profondità 8 | +82 ± 33 |
+| 2026-12-13 | gen-41 | 2.715 ± 45 | reverse futility pruning | +33 ± 19 |
+| 2026-12-13 | gen-42 | 2.756 ± 53 | internal iterative reductions | +44 ± 22 |
 
 L'agente ha passato quattro generazioni a ritoccare la valutazione. Due cambiamenti sono arrivati subito prima del salto: lo sforzo di ragionamento portato a `high` (DECISIONS #25) e la riflessione periodica contata dal registro: il contatore in memoria si azzerava a ogni riavvio, quindi l'agente non aveva mai riflettuto. La prima riflessione vera (esperimento 25) è stata seguita dall'approfondimento iterativo (esperimento 26), diventato gen-8; i sette campioni successivi sono arrivati nella notte, una tecnica classica ciascuno.
 
 Da gen-8 a gen-15 l'arbitro non ha respinto nessun candidato che ha giudicato; il lavoro perso è stato quello rimasto indietro. 6 di quelle 17 iterazioni hanno preparato il candidato mentre un altro era sotto giudizio, e la loro modifica non si applicava più quando quello è diventato campione. Dopo gen-15 l'arbitro respinge di nuovo: delle 20 iterazioni successive, 5 sono state accettate, 7 respinte, 5 chiuse senza consegna (la sessione è finita senza sottoporre niente), 1 è rimasta indietro e 2 erano ancora sotto giudizio il 28 novembre 2026.
 
-Dopo gen-24 la stima congiunta ha continuato a salire di circa 15 Elo a campione, i guadagni dei loro match, mentre la scala da sola è rimasta intorno a 2.300: gen-24 faceva 0,50 contro il gradino 2400, gen-28 0,39. Con 40 partite per gradino ognuna di quelle misure vale circa ± 80 Elo, quindi la scala non distingue un guadagno piccolo da nessun guadagno; e niente fuori dal self-play ne mostra uno.
+Fra gen-24 e gen-28 la stima congiunta ha continuato a salire di circa 15 Elo a campione, i guadagni dei loro match, mentre la scala da sola è rimasta intorno a 2.300: gen-24 faceva 0,50 contro il gradino 2400, gen-28 0,39. Con 40 partite per gradino ognuna di quelle misure vale circa ± 80 Elo, quindi la scala non distingue un guadagno piccolo da nessun guadagno; e niente fuori dal self-play ne mostra uno.
+
+Da gen-29, con l'orizzonte lungo (DECISIONS #32), i guadagni si sono rivisti anche fuori: la scala da sola è passata da 2.282 ± 71 per gen-28 a 2.660 ± 86 per gen-40, e la performance su Lichess da circa 2.030 a circa 2.220. I due passi più grandi sono stati la rete che l'agente ha addestrato sopra la propria valutazione (gen-36) e la stessa rete riaddestrata su etichette di una ricerca più profonda (gen-40). Dopo gen-42 (13 dicembre) non è passato più niente, e il 17 dicembre l'agente è stato messo in pausa (DECISIONS #36).
 
 Ogni campione viene misurato anche da solo contro la scala di Stockfish; il sito mostra quel numero accanto alla stima congiunta. gen-15 da solo fa 1.919 ± 166, sotto gen-14 da solo (2.108 ± 130), anche se ha battuto gen-14 di +84 ± 34: con 40 partite per gradino le misure singole sono rumorose, e la stima congiunta prende in prestito le centinaia di partite dei match fra campioni.
 

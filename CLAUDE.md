@@ -2,7 +2,7 @@
 
 ## What it is
 
-An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine in Rust from scratch and evolves it on its own; a trusted referee decides which generations survive. It runs 24/7 on the server, a MacBook Air M4 at home. Vision and boundaries in `docs/ARCHITECTURE.md`.
+An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine in Rust from scratch and evolves it on its own; a trusted referee decides which generations survive. It runs on the server, a MacBook Air M4 at home; `DARWIN_AGENT_ENABLED=false` pauses the agent and keeps the Lichess bot (DECISIONS #36). Vision and boundaries in `docs/ARCHITECTURE.md`.
 
 ## Stack
 
@@ -20,6 +20,7 @@ An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine 
 - `make run-core` (experiment), `make run-sessions n=3` (trial sessions): they need `DARWIN_LLM_API_KEY` and `make genome-init`
 - `make up` / `make down`: production in Compose (`core` + `api`), with `.env` from `.env.example`
 - `make deploy`: updates the server without interrupting the agent's session or the Lichess game in progress (drains `core`, then restarts). The target comes from `DEPLOY_HOST` (an ssh host) and `DEPLOY_DIR` in the untracked `Makefile.local`. `make deploy only=api` when only the site changed: restarts `api` and leaves `core` working. Never `docker compose up` by hand while it works
+- `make secrets-check`: compares `.env.example` with the `dev` secrets in Infisical
 - `make reflect`: asks the server for a reflection at the next session (after changing how the agent works)
 - `make lab-build`, `make genome-init` (creates `gen-0` from `seed/`, refuses if `genome/` exists)
 - `make images` (sandbox, arena, anchors, test engines): needed before `make test`, which also runs the tests with real containers (marker `docker`, about a minute); `make test-unit` skips them

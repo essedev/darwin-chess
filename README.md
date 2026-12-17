@@ -48,38 +48,54 @@ Details in [Architecture](docs/ARCHITECTURE.md), [Decisions](docs/DECISIONS.md),
 
 ## Results
 
-Absolute Elo is the joint estimate the site shows (DECISIONS #29), as of 2026-12-03; the gain is the match that promoted the champion over its parent.
+Absolute Elo is the joint estimate the site shows (DECISIONS #29), as of 2026-12-17; the gain is the match that promoted the champion over its parent.
 
 | Date | Champion | Absolute Elo | Change | Gain over parent |
 |---|---|---|---|---|
 | 2026-11-25 | gen-3 to gen-7 | between 1,117 and 1,213, ± 52-56 | small evaluation tweaks | +17 to +42 each |
 | 2026-11-25 | gen-8 | 1,488 ± 82 | iterative deepening with MVV-LVA ordering | +416 ± 149 |
 | 2026-11-25 | gen-9 | 1,691 ± 64 | quiescence search | +470 ± 1,047 (near-whitewash match) |
-| 2026-11-26 | gen-10 | 1,772 ± 52 | transposition table | +94 ± 36 |
+| 2026-11-26 | gen-10 | 1,771 ± 52 | transposition table | +94 ± 36 |
 | 2026-11-26 | gen-11 | 1,826 ± 48 | null-move pruning | +61 ± 28 |
 | 2026-11-26 | gen-12 | 1,841 ± 47 | late move reductions | +16 ± 11 |
-| 2026-11-26 | gen-13 | 1,893 ± 48 | history heuristic for move ordering | +51 ± 24 |
-| 2026-11-26 | gen-14 | 2,025 ± 46 | tapered piece-square tables | +119 ± 37 |
-| 2026-11-26 | gen-15 | 2,113 ± 40 | repetitions scored as draws in the search | +84 ± 34 |
-| 2026-11-26 | gen-16 | 2,149 ± 36 | larger bonus for advanced passed pawns | +32 ± 19 |
-| 2026-11-26 | gen-17 | 2,178 ± 33 | more time per move | +32 ± 19 |
-| 2026-11-27 | gen-18 | 2,196 ± 32 | more selective search of late moves | +17 ± 12 |
-| 2026-11-27 | gen-19 | 2,218 ± 32 | a faster engine that plays the same moves | +24 ± 15 |
-| 2026-11-28 | gen-20 | 2,230 ± 32 | prefers the fastest mate | +19 ± 13 |
-| 2026-11-29 | gen-21 | 2,255 ± 32 | deeper search of the best moves | +37 ± 20 |
-| 2026-11-29 | gen-22 | 2,272 ± 32 | a faster search | +30 ± 18 |
-| 2026-11-29 | gen-23 | 2,283 ± 33 | bonus for the bishop pair | +20 ± 13 |
-| 2026-11-29 | gen-24 | 2,313 ± 34 | deeper search of checking moves | +62 ± 28 |
-| 2026-12-01 | gen-25 | 2,330 ± 35 | a larger transposition table, kept across moves | +27 ± 17 |
-| 2026-12-01 | gen-26 | 2,342 ± 35 | a higher depth cap when the clock allows | +17 ± 12 |
-| 2026-12-01 | gen-27 | 2,355 ± 36 | a faster search that plays the same moves | +16 ± 12 |
-| 2026-12-02 | gen-28 | 2,368 ± 38 | a stronger null-move reduction at depth | +16 ± 12 |
+| 2026-11-26 | gen-13 | 1,892 ± 48 | history heuristic for move ordering | +51 ± 24 |
+| 2026-11-26 | gen-14 | 2,024 ± 46 | tapered piece-square tables | +119 ± 37 |
+| 2026-11-26 | gen-15 | 2,112 ± 40 | repetitions scored as draws in the search | +84 ± 34 |
+| 2026-11-26 | gen-16 | 2,147 ± 36 | larger bonus for advanced passed pawns | +32 ± 19 |
+| 2026-11-26 | gen-17 | 2,177 ± 33 | more time per move | +32 ± 19 |
+| 2026-11-27 | gen-18 | 2,195 ± 32 | more selective search of late moves | +17 ± 12 |
+| 2026-11-27 | gen-19 | 2,216 ± 32 | a faster engine that plays the same moves | +24 ± 15 |
+| 2026-11-28 | gen-20 | 2,228 ± 32 | prefers the fastest mate | +19 ± 13 |
+| 2026-11-29 | gen-21 | 2,252 ± 32 | deeper search of the best moves | +37 ± 20 |
+| 2026-11-29 | gen-22 | 2,268 ± 32 | a faster search | +30 ± 18 |
+| 2026-11-29 | gen-23 | 2,279 ± 32 | bonus for the bishop pair | +20 ± 13 |
+| 2026-11-29 | gen-24 | 2,305 ± 32 | deeper search of checking moves | +62 ± 28 |
+| 2026-12-01 | gen-25 | 2,320 ± 31 | a larger transposition table, kept across moves | +27 ± 17 |
+| 2026-12-01 | gen-26 | 2,331 ± 31 | a higher depth cap when the clock allows | +17 ± 12 |
+| 2026-12-01 | gen-27 | 2,343 ± 31 | a faster search that plays the same moves | +16 ± 12 |
+| 2026-12-02 | gen-28 | 2,354 ± 32 | a stronger null-move reduction at depth | +16 ± 12 |
+| 2026-12-03 | gen-29 | 2,393 ± 34 | a faster evaluation that makes the same decisions | +45 ± 22 |
+| 2026-12-04 | gen-30 | 2,438 ± 35 | more time on uncertain positions | +82 ± 32 |
+| 2026-12-05 | gen-31 | 2,452 ± 35 | a faster engine that plays the same moves | +22 ± 15 |
+| 2026-12-06 | gen-32 | 2,463 ± 36 | a more efficient transposition table | +18 ± 13 |
+| 2026-12-06 | gen-33 | 2,481 ± 39 | futility pruning: hopeless moves skipped near the leaves | +62 ± 27 |
+| 2026-12-06 | gen-34 | 2,502 ± 41 | faster attack detection and move ordering | +56 ± 25 |
+| 2026-12-07 | gen-35 | 2,511 ± 41 | a bonus for attacks on stronger pieces | +15 ± 11 |
+| 2026-12-07 | gen-36 | 2,538 ± 39 | a small network trained on top of the hand-written evaluation | +63 ± 27 |
+| 2026-12-07 | gen-37 | 2,568 ± 38 | attacks and hanging pieces in the evaluation | +49 ± 24 |
+| 2026-12-07 | gen-38 | 2,601 ± 38 | losing captures skipped by static exchange evaluation | +54 ± 25 |
+| 2026-12-09 | gen-39 | 2,617 ± 39 | a bundle of small search changes | +24 ± 15 |
+| 2026-12-10 | gen-40 | 2,685 ± 43 | the network retrained on labels from a depth-8 search | +82 ± 33 |
+| 2026-12-13 | gen-41 | 2,715 ± 45 | reverse futility pruning | +33 ± 19 |
+| 2026-12-13 | gen-42 | 2,756 ± 53 | internal iterative reductions | +44 ± 22 |
 
 The agent spent four generations on small evaluation tweaks. Two changes came just before the jump: reasoning effort raised to `high` (DECISIONS #25), and the periodic reflection counted from the ledger: its in-memory counter reset at every restart, so the agent had never reflected. The first real reflection (experiment 25) was followed by iterative deepening (experiment 26), which became gen-8; the next seven champions came overnight, one classic technique each.
 
 From gen-8 to gen-15 the referee rejected no candidate it judged; the work lost was the work that went stale. 6 of those 17 iterations prepared their candidate while another was on trial, and their change no longer applied once that one became champion. After gen-15 the referee rejects again: of the next 20 iterations, 5 were accepted, 7 rejected, 5 ended without a submission, 1 went stale and 2 were still on trial on 2026-11-28.
 
-After gen-24 the joint estimate kept rising by about 15 Elo a champion, the gains of their matches, while the ladder alone stayed around 2,300: gen-24 scored 0.50 against the 2400 rung, gen-28 0.39. With 40 games per rung each of those measures is about ± 80 Elo, so the ladder cannot tell a small gain from none; nothing outside self-play shows one either.
+Between gen-24 and gen-28 the joint estimate kept rising by about 15 Elo a champion, the gains of their matches, while the ladder alone stayed around 2,300: gen-24 scored 0.50 against the 2400 rung, gen-28 0.39. With 40 games per rung each of those measures is about ± 80 Elo, so the ladder cannot tell a small gain from none; nothing outside self-play shows one either.
+
+From gen-29, on the long horizon (DECISIONS #32), the gains showed outside again: the ladder alone went from 2,282 ± 71 for gen-28 to 2,660 ± 86 for gen-40, and the Lichess performance from about 2,030 to about 2,220. The two largest steps were the network the agent trained on top of its own evaluation (gen-36) and the same network retrained on deeper search labels (gen-40). After gen-42 (13 December) nothing passed, and on 17 December the agent was paused (DECISIONS #36).
 
 Each champion is also rated on its own against the Stockfish ladder; the site shows that number next to the joint estimate. gen-15 alone scores 1,919 ± 166, below gen-14 alone (2,108 ± 130), although it beat gen-14 by +84 ± 34: with 40 games per rung the single ratings are noisy, and the joint fit borrows the hundreds of games of the matches between champions.
 

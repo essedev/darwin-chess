@@ -299,9 +299,8 @@ Rejected: replacing the anchors with full-strength engines of known CCRL rating,
 
 Status: active. Date: 2026-12-17.
 
-From 13 December nothing passed the referee: three submissions (-9.7, +2.8 inconclusive at 3,000 games, -8.2) and about forty local screens near zero. The ideas left are worth +2 to +5 Elo, below what the SPRT (bounds 0 and 10, at most 3,000 games) and the server's games per day can resolve. Growing again needs more compute, a finer SPRT and longer verdicts; the experiment is not to take more of the server than it does now, so the agent is paused.
+From 13 December nothing passed the referee: the ideas left are worth +2 to +5 Elo, below what the SPRT (bounds 0 and 10, at most 3,000 games) resolves with the server's games per day. Growing again needs more compute, a finer SPRT and longer verdicts, and the experiment is not to take more of the server than it does, so the agent is paused.
 
-`DARWIN_AGENT_ENABLED=false` keeps `core` running without the agent loop: no sessions, and a job left running is killed at startup with its output kept, since no session would read it. The Lichess bot keeps playing the champion, with the Stockfish review and commentary of its games, the referee judges only what was already queued, the daily ledger copy goes on, and the site says the experiment is paused. About one core instead of five or six, and the agent's spend goes to zero. Turning it back on is the same variable: the agent resumes from its workbench and its memory as they are.
+A paused agent runs no sessions and no jobs; everything else in `core` goes on with the champion in office: the Lichess bot with its game reviews and commentary, the verdicts already queued, the daily ledger copy. The site says the experiment is paused. Turning it back on resumes from the workbench and memory as they are; what it would need is in `BACKLOG.md`.
 
-Rejected: stopping `core` altogether, which would stop the bot too; the bot alone through `--lichess-games`, a trial mode without the game review, commentary, backups or the drain before a deploy; moving the experiment to another server, which frees about one core on this one for a day of work.
-
+Rejected: stopping `core`, which stops the bot too; the trial mode `--lichess-games`, without reviews, commentary, backups or the drain; moving to marte, about the same compute for a day of work.
