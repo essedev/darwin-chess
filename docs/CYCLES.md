@@ -2,6 +2,20 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 10: the agent paused, the champion keeps playing (2026-12-15 to 2026-12-17)
+
+**Goal**: stop spending the server on an agent whose ideas the referee can no longer resolve, while the champion keeps playing on Lichess and the site stays up.
+
+**Done**:
+- Pause (#36): from 13 December nothing passed the referee, three submissions (-9.7, +2.8 inconclusive at 3,000 games, -8.2) and about forty local screens near zero. With `DARWIN_AGENT_ENABLED=false` `core` runs no sessions and kills a job left running at startup, keeping its output and log tail; the Lichess bot, its game review and commentary, the daily ledger copy and the verdicts already queued go on. The overview reports the agent as `frozen` and the site says the experiment is paused; Compose passes the variable to `api` too, which has no `env_file`.
+- Site: a session stopped by any limit is named as such; the three `budget_stop` sessions had all hit the 40 minutes, under two cents each, and the site called them stopped by the spending cap.
+- Development: the secrets come from Infisical (environment `dev`) through the Makefile, a `.env` at the root still wins and CI skips it; `make secrets-check env=<env>` compares the example with Infisical.
+- Outcome: gen-29 to gen-42 came between 3 and 13 December on the long horizon of #32, the largest steps from an evaluation the agent trained instead of writing it (a small network on top of its hand-written evaluation, +63 Elo over the parent, then on labels from a depth-8 search, +82), beside a clock that spends more time on uncertain positions (+82). On 17 December gen-42 stands at 2,756 ± 53 joint Elo and about 2,220 on Lichess (265 rated games). Of 456 iterations 43 accepted, 50 rejected, 337 unsubmitted, 17 stale, 6 failed, 3 stopped by a limit; 500 sessions for 5.47 $; of 94 jobs most were local matches, the rest self-play labels and training. README results in both languages.
+
+**Decisions**: #36 (the agent can be paused while the champion keeps playing).
+
+**Next step**: the agent stays paused; resuming needs a referee that resolves gains of +2 to +5 Elo (more games an hour, a finer SPRT, see `ROADMAP.md` and `BACKLOG.md`).
+
 ## Cycle 9: what the Elo measures, a live board that does not lie (2026-12-08 to 2026-12-10)
 
 **Goal**: explain why the site gave gen-40 about 2,700 while the bot performed about 2,100 on Lichess, and stop the Live page from showing an old match as live.

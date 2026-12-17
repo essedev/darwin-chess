@@ -130,7 +130,7 @@ Payloads. Every text is capped at 2,000 characters, cut with a trailing `...`; `
 
 | kind | payload |
 |---|---|
-| `status` | `state` (`started`, `judging`, `stopped`, `provider_error`) and its context: `kind` and `trigger`, `phase`, `reason`, `error` |
+| `status` | `state` (`started`, `judging`, `stopped`, `provider_error`, `waiting`) and its context: `kind` and `trigger`, `phase`, `reason`, `error`, `hours` (the most a session ended with `wait` holds the next one) |
 | `reasoning` | `text`, `cut`: the model's summarized thinking for one reply, as the provider returns it. Kept for the site only: never translated, never shown to the agent or the referee |
 | `thought` | `text`, `cut`: what the agent writes between tool calls; translated into Italian by the commentary worker |
 | `tool_call` | `tool`, `call_id` (pi's `toolCallId`), `args` (the arguments as a JSON object, each string inside cut on its own, lists kept to 20 items), `cut` |
@@ -149,7 +149,7 @@ Long CPU-only jobs started by the agent with `run_job`.
 | command | TEXT | command run in the job's container |
 | purpose | TEXT | what the job is for, one sentence by the agent; null on jobs started before it was asked |
 | cpus / max_hours | REAL | caps imposed |
-| status | TEXT | `running`, `done`, `failed`, `killed` (time or disk quota, or `stopped by the agent` with `run_job stop`: the reason opens `log_tail`; for a failure, the last line of `log_tail` says why) |
+| status | TEXT | `running`, `done`, `failed`, `killed` (time or disk quota, `stopped by the agent` with `run_job stop`, `the agent is paused` at a startup with the agent off, or `orchestrator restarted` when its container was gone: the reason opens `log_tail`; for a failure, the last line of `log_tail` says why) |
 | exit_code | INTEGER | |
 | log_tail | TEXT | last lines of the output |
 | created_at / finished_at | DATETIME | |
