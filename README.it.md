@@ -6,7 +6,7 @@ Un agente LLM scrive un motore di scacchi in Rust partendo da un crate vuoto e c
 
 Stato: l'agente è in pausa dal 17 dicembre 2026 (DECISIONS #36). Il campione, gen-42, continua a giocare su Lichess, e il sito conserva tutta la storia: partite, ragionamento dell'agente, verdetti e spesa. È rimasto acceso 24/7 dal 25 novembre 2026.
 
-![La Diretta: la forza del campione e le ultime generazioni, la partita dell'arbitro sulla scacchiera, il verdetto e la spesa del giorno](docs/screenshots/live-en.png)
+![La Diretta dell'esperimento in pausa: la forza del campione e le ultime generazioni, la scheda di chiusura con il perché e i numeri finali, il bilancio dell'arbitro, quanto è costato e le ultime partite del bot](docs/screenshots/live-en.png)
 
 ## Domanda
 

@@ -6,7 +6,7 @@ An LLM agent writes a chess engine in Rust from an empty crate and keeps evolvin
 
 Status: the agent has been paused since 2026-12-17 (DECISIONS #36). The champion, gen-42, keeps playing on Lichess, and the site keeps the whole history: games, the agent's reasoning, verdicts and spend. It ran 24/7 from 2026-11-25.
 
-![The live page: the champion's strength and the latest generations, the referee's match on the board, the verdict and the day's spend](docs/screenshots/live-en.png)
+![The live page of the paused experiment: the champion's strength and the latest generations, the closing card with why it stopped and its final numbers, the referee's balance, what it cost and the bot's latest games](docs/screenshots/live-en.png)
 
 ## Question
 

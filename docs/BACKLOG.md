@@ -15,7 +15,6 @@ What the agent would need before it is turned back on (DECISIONS #36), from the 
 ## Site
 
 - **Why the agent stopped, on Evolution**: variant A3 of concept E (`docs/concepts/concept-e-pausa.html`) plotted the attempts after gen-42 against the referee's +10 bound. It explains the pause better than the balance the Live page shows, and was set aside for the Live page only because it belongs on Evolution (DECISIONS #37).
-- **The Live screenshot in the READMEs** (`docs/screenshots/live-en.png`) shows the running experiment, with the referee's match and the day's spend; the live site now opens on the epilogue. Retake it, and its caption in both READMEs, if the page should match what a visitor sees.
 
 ## Opening book
 
