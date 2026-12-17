@@ -304,3 +304,11 @@ From 13 December nothing passed the referee: the ideas left are worth +2 to +5 E
 A paused agent runs no sessions and no jobs; everything else in `core` goes on with the champion in office: the Lichess bot with its game reviews and commentary, the verdicts already queued, the daily ledger copy. The site says the experiment is paused. Turning it back on resumes from the workbench and memory as they are; what it would need is in `BACKLOG.md`.
 
 Rejected: stopping `core`, which stops the bot too; the trial mode `--lichess-games`, without reviews, commentary, backups or the drain; moving to marte, about the same compute for a day of work.
+
+## #37 A paused experiment's Live page reads as an epilogue
+
+Status: active. Date: 2026-12-17.
+
+Once the agent was paused (#36), the Live page still looked like a running experiment with a notice on top: it opened on the referee tab with session #500 waiting for a job that would never end, "spent today" read $0.00 of $2.00, and the last verdicts had no date. The choice is variant A2 of concept E (`docs/concepts/concept-e-pausa.html`), "Epilogo": same three columns, every still part says it is still. With `agent` at `frozen` the page opens on Lichess; the referee tab becomes a closing card (why it is paused, final numbers, links to Evolution and the last session); the spend card shows the total of the experiment; the verdict card becomes the referee's balance, promoted against rejected over the whole experiment.
+
+Rejected: B "Vetrina" (the bot alone on stage), which loses what the experiment was; C "Racconto" (the long Elo curve first), a second Evolution page. For the verdict card: A1 (the last champion), which repeats the generations list, and A3 (the attempts after gen-42 against the +10 bound), which explains the pause better but suits the Evolution page.

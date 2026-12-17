@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="it">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Concept E - pausa</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+		<!--
+			Concept E: che cosa racconta la Diretta, e dove mette l'attenzione, quando l'esperimento è
+			in pausa (DECISIONS #36: niente agente, il bot gioca gen-42 su Lichess).
+			Tasti: x a b c per la variante, 1 2 3 per le sottovarianti di A; t tema, p nasconde la barra. Nei tab Arbitro/Lichess si
+			clicca.
+
+			Il problema: la Diretta del 17 dicembre, dopo la pausa, è quella di un esperimento acceso
+			con un avviso sopra. Si apre sul tab Arbitro, che mostra la sessione #500 come ultima
+			notizia, col pensiero "I'm waiting for it" riferito al job 94, che non finirà mai perché è
+			stato fermato. La card "Speso oggi" segna $0.00 di $2.00 e domani "0 sessioni oggi" per
+			sempre; ultimo verdetto (#496) e verdetti dell'arbitro sono senza data e sembrano di oggi.
+			Si apre su Lichess solo mentre il bot sta giocando. Le uniche cose vive (la partita del bot,
+			le ultime partite, la performance su Lichess) stanno dove stavano.
+
+			X  oggi: la Diretta com'è dopo il deploy del 17 dicembre (dagli screenshot di Simone).
+			A  Epilogo: la pagina resta quella che si conosce, ogni pezzo fermo dice di essere fermo.
+			   Si apre su Lichess; il tab Arbitro diventa la scheda di chiusura (perché è in pausa, i
+			   numeri finali, i link); la spesa del giorno diventa il costo totale; i verdetti hanno la
+			   data. Il cambio più piccolo.
+			B  Vetrina: l'unica cosa viva è il bot, e prende il palco. Una riga di pausa in alto con il
+			   link alla storia, la scacchiera di Lichess al centro, a sinistra la forza del campione
+			   sulle due scale, a destra le ultime partite con il commento. Spariscono tab, spesa e
+			   verdetti: la storia sta in Evoluzione.
+			C  Racconto: un esperimento in pausa è una storia finita, e chi arriva vuole l'arco. In
+			   testa i numeri dell'esperimento e la curva da gen-3 a gen-42 sulle due scale, con le
+			   tappe segnate e il tratto piatto dopo il 13 dicembre; sotto, più piccoli, "intanto su
+			   Lichess" e il perché della pausa.
+
+			Giro 1: Simone sceglie A, ma vuole altro al posto di "Ultimo verdetto" (in pausa è un
+			verdetto vecchio che sembra di oggi). Tre sottovarianti per quel riquadro, tasti 1 2 3:
+			A1 l'ultimo campione: gen-42, cosa ha cambiato e con quanto margine ha battuto gen-41.
+			A2 il bilancio dell'arbitro: le 93 modifiche giudicate in tutto, promosse e bocciate.
+			A3 dopo l'ultimo campione: le tre prove dopo gen-42 su un asse, accanto a gen-42, con la
+			   soglia dei +10 che l'arbitro sa distinguere. Racconta il perché della pausa con i numeri.
+			I numeri delle partite dell'arbitro vengono da /api/matches (id 86-90).
+
+			Scelta: A2 (Simone, 17/12). Il resto di A resta com'è: si apre su Lichess, scheda di chiusura
+			nel tab Arbitro, costo totale al posto della spesa del giorno. Aperto: da dove viene la data
+			della pausa (config o ultima sessione), deciso nell'implementazione.
+
+			Uguale in tutte: barra di navigazione, linguaggio visivo E (DECISIONS #24: un colore per
+			soggetto, pannelli tinti, etichette mono maiuscole), cburnett, la partita e i dati veri.
+			Cambia solo la pagina Live.
+
+			Mappatura sul codice di oggi (fattibilità, non piano):
+			- Tutto poggia su dati che le API danno già: /api/overview (agent: "frozen",
+			  generations con elo_absolute ed errore, experiments), /api/lichess (live, recent,
+			  performance per generazione), /api/lab (totals: spesa, sessioni, partite Lichess,
+			  started_at). La data della pausa non c'è: o una costante in config
+			  (DARWIN_PAUSED_AT), o la data dell'ultima sessione (finished_at dell'ultimo esperimento).
+			- A: tab di partenza in live-view.tsx (oggi refereeIdle && lichess live), una card nuova
+			  al posto di WorkCard quando agent === 'frozen', SpendCard con /api/lab totals, la data
+			  nel LastVerdict. Circa un'ora e mezza.
+			- B: un layout Live nuovo per lo stato frozen (componenti riusati: board, LichessPanel,
+			  RecentGames, StrengthCard). Circa mezza giornata.
+			- C: il grafico lungo esiste già in Evoluzione (EloChart): va riusato con la serie di
+			  Lichess e le annotazioni; le tappe sono testo scritto a mano (i18n), non dati. Circa una
+			  giornata.
+
+			Dati: generazioni, Elo, performance su Lichess, partita in corso e ultime partite presi da
+			darwin.esse.dev il 17/12 alle 19:00 circa; totali da /api/lab. Le tappe di C vengono da
+			CYCLES e README. Il pensiero della sessione #500 è copiato dallo screenshot.
+		-->
+		<style>
+			:root {
+				--live: #e2553f; --good: #1e9a5a; --bad: #d23b3b;
+				--sq-light: #ece6d2; --sq-dark: #7d9c63;
+				--background: #f7f6f2; --foreground: #18181a; --card: #fdfdfb;
+				--muted: #efede8; --muted-foreground: #7d7b76; --border: #e6e3dc;
+				--c-strength: #2f6fde; --c-gens: #7a4fd8; --c-verdict: #1e9a5a; --c-spend: #d9960f;
+				--radius: 14px;
+				--sans: 'Geist', system-ui, sans-serif;
+				--mono: 'Geist Mono', ui-monospace, monospace;
+			}
+			:root[data-theme='dark'] {
+				--live: #ff7c66; --good: #4fd08a; --bad: #ff6b6b;
+				--sq-light: #d6d0bb; --sq-dark: #5f7d4a;
+				--background: #101012; --foreground: #ececed; --card: #17171a;
+				--muted: #212125; --muted-foreground: #8c8c92; --border: #29292e;
+				--c-strength: #6ea0ff; --c-gens: #a98bff; --c-verdict: #4fd08a; --c-spend: #f2bd4a;
+			}
+			* { box-sizing: border-box; }
+			html, body { margin: 0; }
+			body { min-height: 100vh; background: var(--background); color: var(--foreground); font: 15px/1.5 var(--sans); }
+			[hidden] { display: none !important; }
+			p, h1, h2, h3, ol, ul { margin: 0; }
+			a { color: inherit; }
+
+			.switch { position: sticky; top: 0; z-index: 100; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 12px; background: #111; color: #aaa; font: 12px/1.4 var(--mono); }
+			.switch button { font: inherit; border: 0; padding: 5px 9px; border-radius: 6px; background: #262626; color: #eee; cursor: pointer; }
+			.switch button[aria-pressed='true'] { background: #eee; color: #111; }
+			.switch p { margin: 0 0 0 8px; flex: 1 1 240px; min-width: 0; }
+			body[data-chrome='off'] .switch { display: none; }
+
+			/* Site chrome. */
+			.nav { display: flex; align-items: center; gap: 28px; padding: 14px 24px; border-bottom: 1px solid var(--border); font-size: 15px; }
+			.nav { overflow-x: auto; scrollbar-width: none; }
+			.nav b, .nav span { flex: none; white-space: nowrap; }
+			.nav b { font-weight: 600; }
+			@media (max-width: 700px) { .nav { gap: 18px; padding: 14px 16px; } .page { padding: 20px 16px 40px; } }
+			.nav span { color: var(--muted-foreground); cursor: pointer; }
+			.nav span.on { color: var(--foreground); font-weight: 500; }
+			.page { padding: 26px 24px 48px; display: grid; gap: 18px; }
+			.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+			.top h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+			.top .sub { color: var(--muted-foreground); font-size: 14px; }
+			.badge { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 500; color: var(--muted-foreground); }
+			.badge i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+			.phases { margin-left: auto; display: flex; gap: 14px; font: 11px var(--mono); color: var(--muted-foreground); }
+			.phases .on { color: var(--foreground); }
+			.cols { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 2.1fr) minmax(260px, 1fr); gap: 22px; align-items: start; }
+			@media (max-width: 1100px) { .cols { grid-template-columns: minmax(0, 1fr); } .phases { display: none; } }
+
+			/* Panels, as in index.css: a tint of the subject's colour, a hairline, mono label. */
+			.panel { --hue-on: var(--hue, var(--muted-foreground)); background: color-mix(in oklab, var(--hue, transparent) 5%, var(--card)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--hue, var(--border)) 22%, var(--border)); border-radius: var(--radius); padding: 20px 22px; }
+			.label { font: 500 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--hue-on); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 12px; border-bottom: 1px dashed color-mix(in oklab, var(--hue, var(--border)) 30%, var(--border)); margin-bottom: 14px; }
+			.label::before { content: ''; width: 7px; height: 7px; border-radius: 2px; background: var(--hue-on); margin-right: 8px; flex: none; align-self: center; }
+			.label span:first-child { flex: 1; }
+			.label a { text-transform: none; letter-spacing: 0; font: 500 13px var(--sans); color: var(--hue-on); text-decoration: none; }
+			.strength { --hue: var(--c-strength); }
+			.gens { --hue: var(--c-gens); }
+			.verdict { --hue: var(--c-verdict); }
+			.spend { --hue: var(--c-spend); }
+			.livehue { --hue: var(--live); }
+			.stack { display: grid; gap: 18px; }
+			.muted { color: var(--muted-foreground); }
+			.small { font-size: 13px; line-height: 1.5; }
+			.mono { font-family: var(--mono); }
+			.big { font: 500 40px/1 var(--mono); letter-spacing: -0.03em; }
+			.bignum { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+			.bignum .big + p { margin-top: 8px; }
+			.num-strength { color: var(--c-strength); }
+
+			.gen-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); align-items: center; }
+			.gen-row:last-child { border-bottom: 0; }
+			.gen-row .t { font-weight: 500; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+			.gen-row .e { text-align: right; font: 14px var(--mono); color: var(--c-gens); }
+
+			.tabs { display: inline-flex; background: var(--muted); border-radius: 999px; padding: 3px; }
+			.tabs button { border: 0; background: none; font: 500 13px var(--sans); color: var(--muted-foreground); padding: 5px 14px; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+			.tabs button[aria-selected='true'] { background: var(--card); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 0.12); }
+			.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--bad); }
+			.head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+			.head .tag { font: 500 13px var(--mono); color: var(--live); }
+			.head h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; }
+			.player { display: flex; align-items: center; gap: 10px; }
+			.player .clock { margin-left: auto; font: 500 18px var(--mono); padding: 2px 9px; border-radius: 6px; background: var(--muted); }
+			.player .clock.on { background: color-mix(in oklab, var(--live) 18%, var(--card)); }
+			.bot { font: 500 10px var(--mono); padding: 1px 5px; border-radius: 4px; background: color-mix(in oklab, var(--live) 16%, transparent); color: var(--live); }
+			.game { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 16px; align-items: start; }
+			.board { display: grid; grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+			.board div { position: relative; }
+			.board img { position: absolute; inset: 6%; width: 88%; height: 88%; }
+			.board .l { background: var(--sq-light); } .board .d { background: var(--sq-dark); }
+			.board .hl { box-shadow: inset 0 0 0 999px rgb(240 200 60 / 0.45); }
+			.moves { font: 13px/2 var(--mono); display: grid; grid-template-columns: 24px 1fr 1fr; color: var(--foreground); }
+			.moves .n { color: var(--muted-foreground); }
+			@media (max-width: 700px) { .game { grid-template-columns: minmax(0, 1fr); } .moves { display: none; } }
+			.moves .last { background: color-mix(in oklab, var(--live) 20%, transparent); border-radius: 4px; padding-left: 4px; }
+
+			.log { background: var(--muted); border-radius: 8px; padding: 10px 12px; font-size: 13px; display: grid; gap: 8px; }
+			.log div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
+			.log .th { color: var(--c-gens); }
+			.log .tm { color: var(--muted-foreground); font-family: var(--mono); }
+			.log .act { font-family: var(--mono); }
+
+			.res { display: grid; grid-template-columns: 52px 1fr auto; gap: 4px 10px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+			.res:last-child { border-bottom: 0; }
+			.res .w { color: var(--good); font-weight: 600; } .res .lo { color: var(--bad); font-weight: 600; } .res .dr { color: var(--muted-foreground); font-weight: 600; }
+			.res .o { font-weight: 500; } .res .o small { color: var(--muted-foreground); font: 12px var(--mono); margin-left: 6px; }
+			.res .meta { grid-column: 2 / -1; font-size: 12px; color: var(--muted-foreground); }
+			.res .txt { grid-column: 2 / -1; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+			.word { font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+			.bad { color: var(--bad); } .good { color: var(--good); }
+			.btn { display: inline-flex; align-items: center; gap: 6px; font: 500 13px var(--sans); color: var(--live); text-decoration: none; cursor: pointer; }
+			.split { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+			.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+			.facts b { display: block; font: 500 22px/1.1 var(--mono); letter-spacing: -0.02em; }
+			.facts span { font-size: 12px; color: var(--muted-foreground); }
+			.prose { font-size: 15px; line-height: 1.6; max-width: 68ch; }
+			.prose + .prose { margin-top: 10px; }
+
+			/* B: the bot takes the stage. */
+			.ribbon { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 18px; border-radius: var(--radius); background: var(--muted); font-size: 14px; }
+			.ribbon b { font-weight: 600; }
+			.ribbon .btn { margin-left: auto; color: var(--foreground); }
+			.colsB { display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2fr) minmax(280px, 1.15fr); gap: 22px; align-items: start; }
+			@media (max-width: 1100px) { .colsB { grid-template-columns: minmax(0, 1fr); } .colsB > section { order: -1; } }
+
+			/* C: the story first. */
+			.hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; align-items: end; }
+			@media (max-width: 900px) { .hero { grid-template-columns: minmax(0, 1fr); } }
+			.hero h1 { font-size: 34px; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; max-width: 24ch; }
+			.hero .kpis { display: flex; flex-wrap: wrap; gap: 22px 32px; }
+			.hero .kpis b { display: block; font: 500 30px/1 var(--mono); letter-spacing: -0.03em; }
+			.hero .kpis span { font-size: 12px; color: var(--muted-foreground); }
+			.chart svg { width: 100%; height: auto; display: block; }
+			.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted-foreground); margin-top: 8px; }
+			.legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: 3px; margin-right: 6px; }
+			.colsC { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+			@media (max-width: 1100px) { .colsC { grid-template-columns: minmax(0, 1fr); } }
+			.steps { list-style: none; padding: 0; display: grid; gap: 12px; }
+			.steps li { display: grid; grid-template-columns: 76px 1fr; gap: 10px; font-size: 14px; }
+			.steps time { font: 12px/1.7 var(--mono); color: var(--muted-foreground); }
+			.mini { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; }
+			@media (max-width: 500px) { .mini { grid-template-columns: minmax(0, 1fr); } }
+		</style>
+	</head>
+	<body data-v="x">
+		<div class="switch">
+			<span data-buttons></span>
+			<span data-subs></span>
+			<p data-desc></p>
+			<button data-theme-toggle>t tema</button>
+		</div>
+
+		<nav class="nav"><b>darwin-chess</b><span class="on">Diretta</span><span>Evoluzione</span><span>Codice</span><span>Mente</span><span>Laboratorio</span></nav>
+
+		<!-- X and A share the three columns of today. -->
+		<main class="page" data-only="x a">
+			<header class="top">
+				<h1>Generazione 42</h1>
+				<p class="sub">il campione gioca solo su Lichess</p>
+				<span class="badge" data-only="x"><i></i>Esperimento in pausa</span>
+				<span class="badge" data-only="a"><i></i>In pausa dal 17 dicembre</span>
+				<span class="phases"><span>· Genesi</span><span>· Primi passi</span><span class="on">· Evoluzione</span><span>· Mondo</span></span>
+			</header>
+			<div class="cols">
+				<aside class="stack">
+					<section class="panel strength">
+						<p class="label"><span>Forza del campione</span><span>?</span></p>
+						<div class="bignum">
+							<div><p class="big num-strength">2.756</p><p class="small muted">± 53 sulla scala di Stockfish · gen-42</p></div>
+							<div><p class="big" data-li>2.215</p><p class="small muted">performance su Lichess · <span data-games>272</span> partite</p></div>
+						</div>
+						<p class="small muted" style="margin-top: 14px">Due scale che non si confrontano: contro Stockfish a forza limitata i numeri vengono più alti dei rating dei bot su Lichess.</p>
+						<div class="chart" data-chart="short" style="margin-top: 12px"></div>
+					</section>
+					<section class="panel gens">
+						<p class="label"><span>Generazioni</span><a>Tutte le 500 sessioni</a></p>
+						<div data-genlist></div>
+					</section>
+				</aside>
+
+				<section class="stack" style="gap: 14px">
+					<div class="tabs" role="tablist">
+						<button data-tab="arena">Arbitro</button>
+						<button data-tab="lichess">Lichess <i class="dot"></i></button>
+					</div>
+
+					<!-- X, arena tab: the note and session #500, as on the site today. -->
+					<div data-pane="arena" data-only="x" class="stack" style="gap: 14px">
+						<p class="muted" style="font-size: 14px">L’esperimento è in pausa: l’agente non lavora più e gen-42 resta il campione, che il bot continua a far giocare su Lichess.</p>
+						<section class="panel livehue">
+							<p class="label"><span>Sessione #500 · finita</span></p>
+							<h2 style="font-size: 21px; font-weight: 600; margin-bottom: 12px">Finita alle 12:34</h2>
+							<div class="log">
+								<div><span class="tm">12:34:15</span><span>I'm checking on job 94, which is running at 12 of 22 hours, and I have a 40-minute, 80-tool-call budget to work within. I'll check its status and the date first…</span></div>
+								<div><span class="tm">12:34:15</span><span class="act">Controlla i suoi lavori lunghi · 7 righe</span></div>
+								<div><span class="tm">12:34:22</span><span class="act">Rilegge i suoi appunti · 2 righe</span></div>
+								<div><span class="tm">12:34:24</span><span class="th">Job 94 is at 2640 of 6000 games and scoring 0.499, so the base/25 time share is still flat. It has about 10 hours left, and nothing else is worth starting in this window. I'm waiting for it to finish.</span></div>
+								<div><span class="tm">12:34:24</span><span class="act">Chiude la sessione e aspetta la fine di un lavoro o un verdetto, al massimo 6 ore</span></div>
+								<div><span class="tm">12:34:26</span><span class="th">Session ended without a submission. Job 94 (base/25 time share, 15+0.25, about 6000 games) is still running at 2640 games with a score of 0.499. I'm waiting for it…</span></div>
+							</div>
+							<p class="small muted" style="margin-top: 12px; display: flex; justify-content: space-between">4 azioni · 2 pensieri <a class="btn">Guarda la sessione →</a></p>
+						</section>
+					</div>
+
+					<!-- A, arena tab: the closing card instead of the last session. -->
+					<div data-pane="arena" data-only="a">
+						<section class="panel gens">
+							<p class="label"><span>L’esperimento è in pausa</span><span>dal 17 dicembre</span></p>
+							<h2 style="font-size: 22px; font-weight: 600; letter-spacing: -0.01em; margin-bottom: 10px">In 22 giorni, da un crate vuoto a 2.756 Elo</h2>
+							<p class="prose">L’agente ha scritto da zero un motore di scacchi in Rust e l’ha fatto crescere per 42 generazioni, ognuna approvata dall’arbitro dopo partite vere contro la precedente.</p>
+							<p class="prose">Dopo il 13 dicembre nessuna sua modifica ha più battuto il campione: le idee rimaste valgono pochi punti, meno di quanti l’arbitro riesca a distinguere con le partite che il server gioca in un giorno. Per andare avanti servirebbe molto più calcolo, così l’agente si è fermato. Il suo ultimo motore, gen-42, continua a giocare su Lichess.</p>
+							<div class="facts" style="margin: 18px 0">
+								<div><b>42</b><span>generazioni in 22 giorni</span></div>
+								<div><b>500</b><span>sessioni dell’agente, 44 di riflessione</span></div>
+								<div><b>5,47 $</b><span>di modello in tutto, Haiku 5.5</span></div>
+								<div><b>1.687</b><span>partite del bot su Lichess</span></div>
+							</div>
+							<p style="display: flex; flex-wrap: wrap; gap: 18px"><a class="btn">Tutte le generazioni in Evoluzione →</a><a class="btn">L’ultima sessione, #500 →</a><a class="btn">La strategia a cui era arrivato →</a></p>
+						</section>
+					</div>
+
+					<div data-pane="lichess" class="stack" style="gap: 14px">
+						<div class="head"><span class="tag">Lichess</span><h2>darwin-chess-bot contro <span data-opp></span></h2><span class="muted small" data-tc></span></div>
+						<div data-game></div>
+					</div>
+				</section>
+
+				<aside class="stack">
+					<section class="panel verdict" data-only="x">
+						<p class="label"><span>Ultimo verdetto</span></p>
+						<p class="word bad">bocciato</p>
+						<p class="small" style="margin-top: 6px"><span class="muted">#496</span> Rendere deterministica la mossa scelta</p>
+					</section>
+					<section class="panel verdict" data-only="a1">
+						<p class="label"><span>L’ultimo campione</span><span>13 dic, 20:32</span></p>
+						<p><span class="big" style="color: var(--c-verdict)">gen-42</span></p>
+						<p style="margin-top: 10px; font-weight: 500">Cercare meno in profondità senza mossa suggerita</p>
+						<p class="small muted" style="margin-top: 6px">Ha battuto gen-41 di <b class="good" style="font-weight: 600">+44 ± 22</b> Elo in 528 partite. Da allora l’arbitro ha giudicato altre tre modifiche, e nessuna l’ha superato.</p>
+						<p style="margin-top: 12px"><a class="btn" style="color: var(--c-verdict)">Cosa è cambiato nel codice →</a></p>
+					</section>
+					<section class="panel verdict" data-only="a2">
+						<p class="label"><span>Il bilancio dell’arbitro</span><span>25 nov - 16 dic</span></p>
+						<p><span class="big" style="color: var(--c-verdict)">43</span> <span class="mono muted">promosse su 93</span></p>
+						<div class="split" style="margin-top: 14px"><i style="flex: 43; background: var(--good)"></i><i style="flex: 50; background: var(--bad)"></i></div>
+						<p class="small" style="margin-top: 8px; display: flex; justify-content: space-between"><span class="good">43 promosse</span><span class="bad">50 bocciate</span></p>
+						<p class="small muted" style="margin-top: 10px">Ogni modifica che l’agente ha consegnato ha giocato contro il campione, finché l’arbitro poteva dire se era più forte. Le ultime tre, dopo il 13 dicembre, non lo erano.</p>
+					</section>
+					<section class="panel verdict" data-only="a3">
+						<p class="label"><span>Dopo l’ultimo campione</span></p>
+						<div data-after></div>
+						<p class="small muted" style="margin-top: 10px">Le tre modifiche provate dopo gen-42 valgono pochi punti, sopra o sotto lo zero. L’arbitro riconosce un miglioramento solo da +10 in su, e per distinguere meno servirebbero molte più partite.</p>
+					</section>
+					<section class="panel spend" data-only="x">
+						<p class="label"><span>Speso oggi</span></p>
+						<p><span class="big" style="color: var(--c-spend)">$0.00</span> <span class="mono muted">di $2.00</span></p>
+						<p class="small muted" style="margin-top: 10px">1 sessione oggi</p>
+						<p class="small" style="margin-top: 12px">Modello <b style="font-weight: 500">Claude Haiku 5.5</b> · sforzo alto<br />Per sessione <span class="mono">$0.003</span></p>
+					</section>
+					<section class="panel spend" data-only="a">
+						<p class="label"><span>Quanto è costato</span><span>25 nov - 17 dic</span></p>
+						<p><span class="big" style="color: var(--c-spend)">$5.47</span> <span class="mono muted">in tutto</span></p>
+						<p class="small muted" style="margin-top: 10px">500 sessioni, circa 1 centesimo l’una. Il budget era di 2 $ al giorno: ne è stato usato meno di un decimo.</p>
+						<p class="small" style="margin-top: 12px">Modello <b style="font-weight: 500">Claude Haiku 5.5</b> · sforzo alto</p>
+					</section>
+					<section class="panel" data-only="x">
+						<p class="label"><span>Gli ultimi verdetti dell’arbitro</span></p>
+						<div class="res"><span class="mono muted">#496</span><span class="o">Rendere deterministica la mossa…</span><span class="lo">bocciato</span><span class="meta">1.560 partite · -8 ± 13 contro il campione · 23:46</span></div>
+						<div class="res"><span class="mono muted">#490</span><span class="o">La mossa scelta non dipende dal caso</span><span class="dr">incerto</span><span class="meta">3.000 partite · +3 ± 10 contro il campione · 05:32</span></div>
+					</section>
+					<section class="panel livehue" data-only="a">
+						<p class="label"><span>Ultime partite su Lichess</span><a>Tutte</a></p>
+						<div data-recent="3"></div>
+					</section>
+				</aside>
+			</div>
+		</main>
+
+		<!-- B: the bot on stage. -->
+		<main class="page" data-only="b">
+			<div class="ribbon">
+				<span class="badge"><i></i>In pausa dal 17 dicembre</span>
+				<span>L’agente ha smesso di lavorare dopo 42 generazioni in 22 giorni. Il suo ultimo motore, <b>gen-42</b>, gioca su Lichess giorno e notte.</span>
+				<a class="btn">Com’è andato l’esperimento →</a>
+			</div>
+			<div class="colsB">
+				<aside class="stack">
+					<section class="panel strength">
+						<p class="label"><span>Forza di gen-42</span><span>?</span></p>
+						<p class="big" data-li>2.215</p>
+						<p class="small muted" style="margin-top: 8px">performance su Lichess · <span data-games>272</span> partite con punteggio</p>
+						<div style="margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--border)">
+							<p class="big num-strength" style="font-size: 28px">2.756 <span class="small muted" style="font-family: var(--sans)">± 53</span></p>
+							<p class="small muted" style="margin-top: 6px">sulla scala di Stockfish a forza limitata, che dà numeri più alti di Lichess: le due scale non si confrontano.</p>
+						</div>
+					</section>
+					<section class="panel gens">
+						<p class="label"><span>Da dove viene</span><a>Evoluzione</a></p>
+						<p class="small">42 generazioni, ognuna approvata dall’arbitro dopo partite vere contro la precedente. Le ultime tre:</p>
+						<div data-genlist="3" style="margin-top: 6px"></div>
+					</section>
+				</aside>
+				<section class="stack" style="gap: 14px">
+					<div class="head"><span class="tag">Lichess · in corso</span><h2>darwin-chess-bot contro <span data-opp></span></h2><span class="muted small" data-tc></span></div>
+					<div data-game></div>
+					<p class="small muted">Fra una partita e l’altra qui resta l’ultima giocata, con il risultato, finché il bot non trova un avversario.</p>
+				</section>
+				<aside class="stack">
+					<section class="panel livehue">
+						<p class="label"><span>Ultime partite</span><a>Tutte</a></p>
+						<div data-recent="5"></div>
+					</section>
+				</aside>
+			</div>
+		</main>
+
+		<!-- C: the story first, the bot below. -->
+		<main class="page" data-only="c" style="gap: 24px">
+			<section class="hero">
+				<div>
+					<span class="badge" style="margin-bottom: 10px"><i></i>Esperimento in pausa dal 17 dicembre</span>
+					<h1>Un agente da 1 centesimo a sessione ha scritto un motore di scacchi da 2.756 Elo</h1>
+					<p class="prose muted" style="margin-top: 12px">Da un crate Rust vuoto, in 22 giorni, con un arbitro che non poteva vedere né toccare. Dopo il 13 dicembre nessuna modifica ha più battuto il campione, e l’agente si è fermato. Il suo ultimo motore continua a giocare su Lichess.</p>
+				</div>
+				<div class="kpis">
+					<div><b style="color: var(--c-gens)">42</b><span>generazioni</span></div>
+					<div><b>500</b><span>sessioni</span></div>
+					<div><b style="color: var(--c-spend)">5,47 $</b><span>di modello in tutto</span></div>
+					<div><b style="color: var(--live)">1.687</b><span>partite su Lichess</span></div>
+				</div>
+			</section>
+			<section class="panel strength chart">
+				<p class="label"><span>La forza di ogni generazione</span><a>Evoluzione →</a></p>
+				<div data-chart="long"></div>
+				<p class="legend"><span><i style="background: var(--c-strength)"></i>Elo sulla scala di Stockfish, con il margine al 95%</span><span><i style="background: var(--live)"></i>performance su Lichess, dove ha giocato almeno 20 partite</span><span>Le due scale non si confrontano: contano le due pendenze.</span></p>
+			</section>
+			<div class="colsC">
+				<section class="panel livehue">
+					<p class="label"><span>Intanto su Lichess</span><a>Segui la partita</a></p>
+					<div class="mini">
+						<div data-game="mini"></div>
+						<div>
+							<p style="font-weight: 600">contro <span data-opp></span></p>
+							<p class="small muted" data-tc></p>
+							<p class="big" style="margin-top: 14px; font-size: 28px" data-li>2.215</p>
+							<p class="small muted">performance di gen-42 · <span data-games>272</span> partite</p>
+						</div>
+					</div>
+					<div data-recent="2" style="margin-top: 10px"></div>
+				</section>
+				<section class="panel gens">
+					<p class="label"><span>Le tappe</span></p>
+					<ol class="steps">
+						<li><time>25 nov</time><span>Il primo motore che sa le regole. In serata gen-8 cerca a profondità crescente: <b>+416</b> Elo.</span></li>
+						<li><time>25-26 nov</time><span>In una notte sette tecniche da manuale, una per generazione: da 1.488 a 2.112.</span></li>
+						<li><time>3 dic</time><span>L’agente lavora su più giorni, su un banco che resta da una sessione all’altra.</span></li>
+						<li><time>7 dic</time><span>gen-36: la prima rete neurale che l’agente addestra da sé, <b>+63</b>.</span></li>
+						<li><time>10 dic</time><span>gen-40: la stessa rete con un insegnante più forte, <b>+82</b>.</span></li>
+						<li><time>13 dic</time><span>gen-42, l’ultimo campione: 2.756.</span></li>
+					</ol>
+				</section>
+				<section class="panel">
+					<p class="label"><span>Perché si è fermato</span></p>
+					<p class="small">Dopo il 13 dicembre l’agente ha provato una quarantina di idee: tre sono arrivate all’arbitro, nessuna ha battuto il campione. Valevano da 2 a 5 punti, e l’arbitro distingue con sicurezza solo guadagni da 10 in su con le partite che il server gioca in un giorno.</p>
+					<p class="small" style="margin-top: 10px">L’agente era arrivato alla stessa conclusione da solo: «il collo di bottiglia è la misura». Per andare avanti servirebbe molto più calcolo.</p>
+					<p style="margin-top: 14px"><a class="btn">La sua ultima strategia →</a></p>
+				</section>
+			</div>
+		</main>
+
+		<script>
+			const DATA = {"gens": [{"id": 3, "date": "2026-11-25", "elo": 1117, "err": 56, "title": "Il motore guarda tre mosse avanti", "li": 1153, "lig": 5}, {"id": 4, "date": "2026-11-25", "elo": 1140, "err": 54, "title": "Pezzi verso il centro", "li": 979, "lig": 4}, {"id": 5, "date": "2026-11-25", "elo": 1176, "err": 52, "title": "Valorizza i pedoni che avanzano verso la promozione", "li": 1040, "lig": 30}, {"id": 6, "date": "2026-11-25", "elo": 1197, "err": 52, "title": "Bonus per torri su colonne aperte", "li": 1098, "lig": 18}, {"id": 7, "date": "2026-11-25", "elo": 1213, "err": 53, "title": "Bonus per cavalli ben sviluppati", "li": null, "lig": 0}, {"id": 8, "date": "2026-11-25", "elo": 1488, "err": 82, "title": "Il motore pensa più a fondo", "li": null, "lig": 0}, {"id": 9, "date": "2026-11-25", "elo": 1691, "err": 64, "title": "Smette di perdere pezzi in vista del traguardo", "li": null, "lig": 0}, {"id": 10, "date": "2026-11-26", "elo": 1771, "err": 52, "title": "Ricorda le posizioni già viste per cercare più a fondo", "li": null, "lig": 0}, {"id": 11, "date": "2026-11-26", "elo": 1826, "err": 48, "title": "Il motore cerca più a fondo prima di muovere", "li": null, "lig": 0}, {"id": 12, "date": "2026-11-26", "elo": 1841, "err": 47, "title": "Cerca più profonda con le mosse tranquille", "li": null, "lig": 0}, {"id": 13, "date": "2026-11-26", "elo": 1892, "err": 48, "title": "Riordina le mosse per trovare tagli migliori", "li": null, "lig": 0}, {"id": 14, "date": "2026-11-26", "elo": 2024, "err": 46, "title": "Piazzamento dei pezzi più intelligente", "li": null, "lig": 0}, {"id": 15, "date": "2026-11-26", "elo": 2112, "err": 40, "title": "Riconoscere le ripetizioni di posizione come patta", "li": 1625, "lig": 47}, {"id": 16, "date": "2026-11-26", "elo": 2147, "err": 36, "title": "Premia ai pedoni liberi più avanzati", "li": 1784, "lig": 13}, {"id": 17, "date": "2026-11-26", "elo": 2177, "err": 33, "title": "Usare più tempo per ogni mossa", "li": 1927, "lig": 63}, {"id": 18, "date": "2026-11-27", "elo": 2195, "err": 32, "title": "Cerca più a fondo le mosse tardive", "li": 1879, "lig": 5}, {"id": 19, "date": "2026-11-27", "elo": 2216, "err": 32, "title": "Motore più veloce, stesse mosse", "li": 2003, "lig": 11}, {"id": 20, "date": "2026-11-28", "elo": 2228, "err": 32, "title": "Scegliere il matto più rapido", "li": 1857, "lig": 62}, {"id": 21, "date": "2026-11-29", "elo": 2252, "err": 32, "title": "Cerca più a fondo le mosse migliori", "li": 1925, "lig": 20}, {"id": 22, "date": "2026-11-29", "elo": 2268, "err": 32, "title": "Motore di ricerca più veloce", "li": 1762, "lig": 19}, {"id": 23, "date": "2026-11-29", "elo": 2279, "err": 32, "title": "Bonus per la coppia di alfieri", "li": 1749, "lig": 4}, {"id": 24, "date": "2026-11-29", "elo": 2305, "err": 32, "title": "Cerca più a fondo sulle mosse di scacco", "li": 1960, "lig": 110}, {"id": 25, "date": "2026-12-01", "elo": 2320, "err": 31, "title": "Memoria di ricerca più grande e riutilizzata", "li": 1934, "lig": 15}, {"id": 26, "date": "2026-12-01", "elo": 2331, "err": 31, "title": "Il motore pensa più a lungo con tempi lunghi", "li": 2191, "lig": 16}, {"id": 27, "date": "2026-12-01", "elo": 2343, "err": 31, "title": "Ricerca più veloce, stessa forza di gioco", "li": 1962, "lig": 66}, {"id": 28, "date": "2026-12-02", "elo": 2354, "err": 32, "title": "Cerca più in profondità a parità di tempo", "li": 2026, "lig": 76}, {"id": 29, "date": "2026-12-03", "elo": 2393, "err": 34, "title": "Valutazione più veloce, stesse decisioni", "li": 2100, "lig": 1}, {"id": 30, "date": "2026-12-04", "elo": 2438, "err": 35, "title": "Più tempo sulle posizioni incerte", "li": 2012, "lig": 77}, {"id": 31, "date": "2026-12-05", "elo": 2452, "err": 35, "title": "Più veloce, stessa forza di gioco", "li": 2072, "lig": 72}, {"id": 32, "date": "2026-12-06", "elo": 2463, "err": 36, "title": "Memoria di ricerca più efficiente", "li": 1975, "lig": 10}, {"id": 33, "date": "2026-12-06", "elo": 2481, "err": 39, "title": "Salta le mosse senza speranza nella ricerca", "li": 2460, "lig": 5}, {"id": 34, "date": "2026-12-06", "elo": 2502, "err": 41, "title": "Calcoli di attacco e ordinamento più veloci", "li": 2102, "lig": 40}, {"id": 35, "date": "2026-12-07", "elo": 2511, "err": 41, "title": "Premia le minacce ai pezzi più forti", "li": 2070, "lig": 50}, {"id": 36, "date": "2026-12-07", "elo": 2538, "err": 39, "title": "Valutazione neurale attivata per una piccola spinta", "li": 2192, "lig": 8}, {"id": 37, "date": "2026-12-07", "elo": 2568, "err": 38, "title": "Valuta meglio attacchi e pezzi in presa", "li": 2060, "lig": 5}, {"id": 38, "date": "2026-12-07", "elo": 2601, "err": 38, "title": "Evita scambi perdenti nella ricerca", "li": 2149, "lig": 69}, {"id": 39, "date": "2026-12-09", "elo": 2617, "err": 39, "title": "Cerca più rapida e meno mosse inutili", "li": 2143, "lig": 52}, {"id": 40, "date": "2026-12-10", "elo": 2685, "err": 43, "title": "Valutazione più precisa grazie a un insegnante più forte", "li": 2215, "lig": 258}, {"id": 41, "date": "2026-12-13", "elo": 2715, "err": 45, "title": "Il motore pota le ramificazioni inutili", "li": 1914, "lig": 5}, {"id": 42, "date": "2026-12-13", "elo": 2756, "err": 53, "title": "Cercare meno in profondità senza mossa suggerita", "li": 2215, "lig": 272}], "recent": [{"res": "win", "opp": "chengine_rookery", "r": 1877, "col": "white", "tc": "300+5", "at": "18:54", "txt": "Il motore dell'agente, alla generazione 42 e con il bianco, ha battuto il bot chengine_rookery, classificato 1877, per scacco matto alla 39ª mossa in una partita amichevole. La partita è rimasta equilibrata nelle prime mosse, con valutazioni tra +0.4 e +0.9, finché alla 5ª mossa la Nf6 del nero ha portato la valutazione da +0.5 a +1.8 a favore del nostro motore. Da lì in poi il motore ha mantenuto un vantaggio netto e ha chiuso la partita con scacco matto alla 39ª mossa."}, {"res": "loss", "opp": "eubos", "r": 2303, "col": "black", "tc": "180+2", "at": "18:38", "txt": "La partita è durata 54 mosse e il nostro motore, con il nero, ha perso per scacco matto contro il bot eubos, classificato 2303. Per gran parte del gioco la valutazione è rimasta vicina allo zero, ma dopo la 30ª mossa, con f5, è scesa da -2.4 a -3.8, e alla 41ª mossa, con h3, è scesa ancora da -3.8 a -4.9, momento decisivo che ha portato alla sconfitta."}, {"res": "loss", "opp": "eubos", "r": 2309, "col": "black", "tc": "180+2", "at": "18:10", "txt": "Il motore dell'agente, giocando con il nero contro il bot eubos, classificato 2309, ha perso per scacco matto alla 74ª mossa. La partita è rimasta piuttosto equilibrata fino alla 34ª mossa, poi con f5 alla 35ª la valutazione si è spostata a favore dell'avversario, e il momento chiave è arrivato alla 48ª mossa, quando, dopo Rc8, la valutazione è scesa da -1,7 a -4,2 con Rxf5."}, {"res": "loss", "opp": "chiral_ebt", "r": 2309, "col": "black", "tc": "180+1", "at": "17:45", "txt": "Il nostro motore, generazione 42 con il nero, ha perso una partita valida per il rating contro il bot chiral_ebt, di rating 2309, per scacco matto dopo 102 mosse. La valutazione è rimasta abbastanza equilibrata per circa 65 mosse, poi alla mossa 66 con Qd3 è precipitata da +0.1 a -5.6 a favore del bot, e da lì la posizione non si è più ripresa fino allo scacco matto finale alla mossa 102."}, {"res": "loss", "opp": "fractionBOT", "r": 2194, "col": "black", "tc": "60+1", "at": "17:35", "txt": "Il nostro motore, con il nero, ha perso per scacco matto alla 82ª mossa contro fractionBOT, un bot con punteggio 2194, in una partita rimasta piuttosto equilibrata per gran parte del suo svolgimento, con valutazioni vicine allo zero fino a circa la 40ª mossa. Il momento decisivo è arrivato alla 47ª mossa, quando la mossa Kd5 del nostro motore ha fatto scendere la valutazione da -0,1 a -2,1, e da lì la posizione è scivolata sempre più a nostro sfavore."}, {"res": "win", "opp": "matmoi", "r": 1912, "col": "white", "tc": "180+2", "at": "17:18", "txt": "La generazione 42 del nostro motore, con il bianco, ha vinto contro il bot matmoi (punteggio 1912) alla 31ª mossa, per abbandono dell'avversario. La partita è rimasta piuttosto equilibrata nelle prime mosse, ma alla 10ª mossa, quando l'avversario ha giocato Bd7, la valutazione è salita da 0,0 a +2,1 a favore del nostro motore, e da quel momento il nostro vantaggio non è più sceso."}], "live": {"opp": {"name": "Rc0_Bot", "rating": 2349, "title": "BOT"}, "tc": "180+1", "fen": "r1b1k1nr/p2pppbp/2p3p1/q3P3/5P2/2N1B3/PPP3PP/R2QKB1R w KQkq - 1 10", "san": ["e4", "c5", "Nf3", "Nc6", "Nc3", "g6", "d4", "cxd4", "Nxd4", "Bg7", "Be3", "Nf6", "Nxc6", "bxc6", "e5", "Ng8", "f4", "Qa5"], "wtime": 122760, "btime": 108960, "color": "white"}};
+
+			const DESC = {
+				x: 'oggi: la Diretta dopo il deploy del 17 dicembre, il termine di paragone',
+				a: 'Epilogo: la pagina che si conosce, ma ogni pezzo fermo dice di essere fermo',
+				b: 'Vetrina: l’unica cosa viva è il bot, e prende il palco',
+				c: 'Racconto: un esperimento in pausa è una storia finita, e chi arriva vuole l’arco'
+			};
+			const SUB = {
+				a: {
+					1: 'Epilogo, con l’ultimo campione al posto dell’ultimo verdetto: gen-42 e il margine con cui ha vinto',
+					2: 'Epilogo, con il bilancio dell’arbitro: 43 promosse e 50 bocciate in tutto l’esperimento',
+					3: 'Epilogo, con le prove dopo l’ultimo campione: il perché della pausa detto coi numeri'
+				}
+			};
+			const KEY = `concept:${location.pathname}`;
+			const root = document.documentElement;
+			const body = document.body;
+			const fmt = (n) => n.toLocaleString('it-IT');
+
+			// Board from FEN, our side at the bottom.
+			const PIECES = '../../frontend/public/pieces/cburnett/';
+			function board(fen, white) {
+				const rows = fen.split(' ')[0].split('/');
+				const cells = [];
+				rows.forEach((row, r) => {
+					let c = 0;
+					for (const ch of row) {
+						if (/\d/.test(ch)) { for (let i = 0; i < +ch; i++) cells.push({ r, c: c++ }); }
+						else cells.push({ r, c: c++, p: (ch === ch.toUpperCase() ? 'w' : 'b') + ch.toUpperCase() });
+					}
+				});
+				if (!white) cells.reverse();
+				return `<div class="board">${cells.map((x) => `<div class="${(x.r + x.c) % 2 ? 'd' : 'l'}${(x.r === 3 && x.c === 0) || (x.r === 0 && x.c === 3) ? ' hl' : ''}">${x.p ? `<img src="${PIECES}${x.p}.svg" alt="">` : ''}</div>`).join('')}</div>`;
+			}
+			const clock = (ms) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
+			function game(mini) {
+				const L = DATA.live, white = L.color === 'white';
+				if (mini) return board(L.fen, white);
+				const moves = [];
+				for (let i = 0; i < L.san.length; i += 2) moves.push(`<span class="n">${i / 2 + 1}</span><span>${L.san[i]}</span><span${i + 1 === L.san.length - 1 ? ' class="last"' : ''}>${L.san[i + 1] || ''}</span>`);
+				return `<div class="player"><span class="bot">BOT</span><b style="font-weight:600">${L.opp.name}</b><span class="small muted">nero · ${L.opp.rating}</span><span class="clock">${clock(L.btime)}</span></div>
+					<div class="game" style="margin:10px 0"><div>${board(L.fen, white)}</div><div class="moves">${moves.join('')}</div></div>
+					<div class="player"><span class="bot">BOT</span><b style="font-weight:600">darwin-chess-bot</b><span class="small muted">bianco · gen-42</span><span class="clock on">${clock(L.wtime)}</span></div>`;
+			}
+			const WORD = { win: ['Vinta', 'w'], loss: ['Persa', 'lo'], draw: ['Patta', 'dr'] };
+			function recent(n) {
+				return DATA.recent.slice(0, n).map((g) => `<div class="res"><span class="${WORD[g.res][1]}">${WORD[g.res][0]}</span><span class="o">${g.opp}<small>${g.r}</small></span><span class="small muted">${g.at}</span><span class="meta">${g.col === 'white' ? 'bianco' : 'nero'} · ${g.tc}</span><span class="txt">${g.txt}</span></div>`).join('');
+			}
+			function genlist(n) {
+				return DATA.gens.slice(-n).reverse().map((g) => `<div class="gen-row"><span class="mono muted small">gen-${g.id}</span><span class="t" title="${g.title}">${g.title}</span><span class="e">${fmt(g.elo)}<br><span class="muted small">± ${g.err}</span></span></div>`).join('');
+			}
+
+			// The strength chart: Stockfish scale with its margin, and the Lichess performance where
+			// a generation has at least 20 rated games.
+			function chart(long) {
+				const gens = long ? DATA.gens : DATA.gens.slice(-6);
+				const W = long ? 1200 : 280, H = long ? 340 : 110, P = long ? { l: 52, r: 28, t: 18, b: 34 } : { l: 22, r: 22, t: 10, b: 22 };
+				const lo = long ? 900 : Math.min(...gens.map((g) => g.elo - g.err)) - 20, hi = long ? 2900 : Math.max(...gens.map((g) => g.elo + g.err)) + 20;
+				const x = (i) => P.l + (i / (gens.length - 1)) * (W - P.l - P.r);
+				const y = (v) => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
+				let s = '';
+				if (long) {
+					for (let v = 1000; v <= 2800; v += 400) s += `<line x1="${P.l}" x2="${W - P.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)"/><text x="${P.l - 8}" y="${y(v) + 4}" text-anchor="end" font-size="11" font-family="var(--mono)" fill="var(--muted-foreground)">${fmt(v)}</text>`;
+					const marks = [[8, '8 · profondità crescente'], [15, '15 · sette tecniche in una notte'], [36, '36 · la prima rete'], [40, '40 · insegnante più forte']];
+					marks.forEach(([id, t]) => { const i = gens.findIndex((g) => g.id === id); s += `<line x1="${x(i)}" x2="${x(i)}" y1="${P.t}" y2="${H - P.b}" stroke="var(--border)" stroke-dasharray="3 3"/><text x="${id > 30 ? x(i) - 5 : x(i) + 5}" y="${P.t + (id === 36 ? 24 : 10)}" text-anchor="${id > 30 ? 'end' : 'start'}" font-size="11" fill="var(--muted-foreground)">${t}</text>`; });
+					s += `<text x="${W - P.r}" y="${H - P.b - 8}" text-anchor="end" font-size="11" fill="var(--muted-foreground)">gen-42, 13 dic: da allora nessun campione nuovo</text>`;
+					gens.forEach((g, i) => { if (g.id % 5 === 0 || g.id === 3 || g.id === 42) s += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" font-family="var(--mono)" fill="var(--muted-foreground)">gen-${g.id}</text>`; });
+				} else {
+					gens.forEach((g, i) => { if (i % 2 === 0) s += `<text x="${x(i)}" y="${H - 4}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--muted-foreground)">gen-${g.id}</text>`; });
+				}
+				gens.forEach((g, i) => (s += `<line x1="${x(i)}" x2="${x(i)}" y1="${y(g.elo - g.err)}" y2="${y(g.elo + g.err)}" stroke="var(--c-strength)" stroke-opacity=".45" stroke-width="2"/>`));
+				s += `<polyline fill="none" stroke="var(--c-strength)" stroke-width="2" stroke-dasharray="${long ? '' : '3 3'}" points="${gens.map((g, i) => `${x(i)},${y(g.elo)}`).join(' ')}"/>`;
+				gens.forEach((g, i) => (s += `<circle cx="${x(i)}" cy="${y(g.elo)}" r="${long ? 3 : 4}" fill="var(--c-strength)"/>`));
+				if (long) {
+					const li = gens.map((g, i) => [g, i]).filter(([g]) => g.li && g.lig >= 20);
+					s += `<polyline fill="none" stroke="var(--live)" stroke-width="2" points="${li.map(([g, i]) => `${x(i)},${y(g.li)}`).join(' ')}"/>`;
+					li.forEach(([g, i]) => (s += `<circle cx="${x(i)}" cy="${y(g.li)}" r="3" fill="var(--live)"/>`));
+				}
+				return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Elo per generazione">${s}</svg>`;
+			}
+
+			const AFTER = [
+				{ who: 'gen-42', when: '13 dic', elo: 43.7, err: 21.9, games: 528, word: 'promosso', cls: 'good' },
+				{ who: '#448', when: '14 dic', elo: -9.7, err: 13.6, games: 1512, word: 'bocciato', cls: 'bad' },
+				{ who: '#490', when: '16 dic', elo: 2.8, err: 9.5, games: 3000, word: 'incerto', cls: 'muted' },
+				{ who: '#496', when: '16 dic', elo: -8.2, err: 12.8, games: 1560, word: 'bocciato', cls: 'bad' }
+			];
+			function after() {
+				const W = 300, row = 46, top = 22, H = top + row * AFTER.length + 6, L = 64, R = 12;
+				const lo = -30, hi = 70, x = (v) => L + ((v - lo) / (hi - lo)) * (W - L - R);
+				let s = `<line x1="${x(0)}" x2="${x(0)}" y1="${top - 6}" y2="${H}" stroke="var(--muted-foreground)" stroke-width="1"/>
+					<text x="${x(0)}" y="10" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="var(--muted-foreground)">0</text>
+					<line x1="${x(10)}" x2="${x(10)}" y1="${top - 6}" y2="${H}" stroke="var(--c-verdict)" stroke-dasharray="3 3"/>
+					<text x="${x(10) + 4}" y="10" font-size="10" font-family="var(--mono)" fill="var(--c-verdict)">+10 serve per passare</text>`;
+				AFTER.forEach((a, i) => {
+					const y = top + i * row + 16, c = a.cls === 'good' ? 'var(--good)' : a.cls === 'bad' ? 'var(--bad)' : 'var(--muted-foreground)';
+					s += `<text x="0" y="${y - 2}" font-size="12" font-family="var(--mono)" fill="var(--foreground)">${a.who}</text>
+						<text x="0" y="${y + 13}" font-size="10" fill="var(--muted-foreground)">${a.when}</text>
+						<line x1="${x(a.elo - a.err)}" x2="${x(a.elo + a.err)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2" stroke-linecap="round"/>
+						<circle cx="${x(a.elo)}" cy="${y}" r="4.5" fill="${c}"/>
+						<text x="${x(a.elo)}" y="${y + 17}" text-anchor="middle" font-size="10" font-family="var(--mono)" fill="${c}">${a.elo > 0 ? '+' : ''}${Math.round(a.elo)} · ${a.word}</text>`;
+					if (i === 0) s += `<line x1="0" x2="${W}" y1="${top + row - 4}" y2="${top + row - 4}" stroke="var(--border)"/>`;
+				});
+				return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Le prove dopo gen-42">${s}</svg>`;
+			}
+
+			function render() {
+				document.querySelectorAll('[data-after]').forEach((el) => (el.innerHTML = after()));
+				document.querySelectorAll('[data-game]').forEach((el) => (el.innerHTML = game(el.dataset.game === 'mini')));
+				document.querySelectorAll('[data-opp]').forEach((el) => (el.textContent = DATA.live.opp.name));
+				document.querySelectorAll('[data-tc]').forEach((el) => (el.textContent = `gen-42 · ${DATA.live.tc}`));
+				document.querySelectorAll('[data-recent]').forEach((el) => (el.innerHTML = recent(+el.dataset.recent)));
+				document.querySelectorAll('[data-genlist]').forEach((el) => (el.innerHTML = genlist(+el.dataset.genlist || 3)));
+				document.querySelectorAll('[data-chart]').forEach((el) => (el.innerHTML = chart(el.dataset.chart === 'long')));
+			}
+
+			// Tabs: X opens on the referee (no Lichess game in this snapshot of the logic), A on Lichess.
+			function tab(name) {
+				document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+				document.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('off', p.dataset.pane !== name));
+			}
+			const style = document.createElement('style');
+			style.textContent = '[data-pane].off{display:none!important}';
+			document.head.append(style);
+			document.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) tab(b.dataset.tab); });
+
+			const load = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } };
+			const save = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+			const name = (v) => DESC[v].split(':')[0];
+			document.querySelector('[data-buttons]').innerHTML = Object.keys(DESC).map((v) => `<button data-v="${v}">${v.toUpperCase()} ${name(v)}</button>`).join(' ');
+			const valid = (v) => DESC[v[0]] && (v.length === 1 || SUB[v[0]]?.[v.slice(1)]);
+			const pick = (v) => {
+				if (!v || !valid(v)) return;
+				const base = v[0];
+				if (SUB[base] && v.length === 1) v = base + '1';
+				body.dataset.v = v;
+				document.querySelectorAll('.switch [data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === base || b.dataset.v === v)));
+				document.querySelector('[data-subs]').innerHTML = SUB[base] ? Object.keys(SUB[base]).map((n) => `<button data-v="${base}${n}" aria-pressed="${base + n === v}">${n}</button>`).join(' ') : '';
+				document.querySelector('[data-desc]').textContent = SUB[base] ? SUB[base][v.slice(1)] : DESC[v];
+				document.querySelectorAll('[data-only]').forEach((el) => (el.hidden = !el.dataset.only.split(/\s+/).some((t) => t === v || t === base)));
+				tab(base === 'x' ? 'arena' : 'lichess');
+				history.replaceState(null, '', `${location.search}#${v}`);
+			};
+			const setTheme = (t) => { root.dataset.theme = t; save({ ...load(), theme: t }); };
+			document.querySelector('.switch').addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) pick(b.dataset.v); });
+			document.querySelector('[data-theme-toggle]').addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+			addEventListener('keydown', (e) => {
+				if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest('input, textarea, select')) return;
+				const k = e.key.toLowerCase();
+				if (k === 't') setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+				else if (k === 'p') body.dataset.chrome = body.dataset.chrome === 'off' ? 'on' : 'off';
+				else if (/^\d$/.test(k)) pick(body.dataset.v[0] + k);
+				else pick(k);
+			});
+			root.dataset.theme = load().theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+			render();
+			pick(valid(location.hash.slice(1) || '-') ? location.hash.slice(1) : 'x');
+		</script>
+	</body>
+</html>
