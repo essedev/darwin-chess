@@ -12,6 +12,8 @@ x-darwin-env: &darwin-env
   # shares memory between connections, which Docker Desktop's file sharing does not keep
   # coherent (connections saw each other's rows late or not at all).
   DARWIN_LEDGER_URL: sqlite+aiosqlite:////ledger/ledger.sqlite
+  # The api reads it too, to tell visitors the experiment is paused (DECISIONS #36).
+  DARWIN_AGENT_ENABLED: ${DARWIN_AGENT_ENABLED:-true}
 
 services:
   core:
