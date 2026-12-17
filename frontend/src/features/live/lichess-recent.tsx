@@ -62,7 +62,7 @@ function Row({ game }: { game: LichessGame }) {
     <li className="grid gap-1 py-3 first:pt-0 last:pb-0">
       <a href={href('partita', { id: game.lichess_id })}
          className="group flex min-w-0 cursor-pointer items-baseline gap-2.5 rounded-md focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none">
-        <b className={cn('w-11 flex-none text-[13px] font-semibold', tone)}>{result}</b>
+        <b className={cn('min-w-11 flex-none text-[13px] font-semibold', tone)}>{result}</b>
         <b className="min-w-0 truncate text-[14px] font-semibold">{game.opponent}</b>
         {game.opponent_rating !== null && (
           <span className="flex-none font-mono text-[12px] text-muted-foreground tabular-nums">{game.opponent_rating}</span>
