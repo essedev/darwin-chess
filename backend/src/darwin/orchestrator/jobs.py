@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 MAX_RUNNING = 1
 LOG_TAIL_LINES = 40
 STOPPED = "stopped by the agent"  # the cause a stop writes first, like "time limit"
+PAUSED = "the agent is paused"  # a job closed at a startup with the agent off
 STOP_WAIT_S = 60.0
 DISK_CHECK_EVERY_S = 30.0
 GB = 1024**3
@@ -226,10 +227,12 @@ ln -s /tmp/target /jobs/{job_id}/src/target
             return
         await self.on_done(job_id)
 
-    async def recover(self) -> None:
+    async def recover(self, *, adopt: bool = True) -> None:
         """Jobs left running by a previous process: a container still there is adopted and
         watched for the rest of its time; a job whose container is gone is closed. Job
-        containers the ledger does not know as running are removed."""
+        containers the ledger does not know as running are removed. With `adopt` off (the
+        agent is paused, so no session would read them) every running job is killed and
+        closed, its output and log tail kept."""
         running = {job.id: job for job in await self.ledger.jobs(running_only=True)}
         listed = await docker.run(
             [self.settings.docker_bin, "ps", "-a",
@@ -248,9 +251,22 @@ ln -s /tmp/target /jobs/{job_id}/src/target
             if job is None or name != f"darwin-job-{job.id}" or not run_id:
                 await docker.run([self.settings.docker_bin, "rm", "-f", name], 60)
                 continue
+            if not adopt:
+                await self._close_paused(job.id, name, run_id)
+                adopted.add(job.id)
+                continue
             left = job.max_hours * 3600 - (datetime.now(UTC) - job.created_at).total_seconds()
             self._watch_in_background(job.id, run_id, left, self.root / str(job.id) / "out")
             adopted.add(job.id)
             log.info("job %s adopted after a restart, %.1f hours left", job.id, left / 3600)
         for job_id in running.keys() - adopted:
             await self.ledger.finish_job(job_id, "killed", None, "orchestrator restarted")
+
+    async def _close_paused(self, job_id: int, name: str, run_id: str) -> None:
+        docker_bin = self.settings.docker_bin
+        await docker.run([docker_bin, "kill", name], 60)
+        logs = await docker.run([docker_bin, "logs", "--tail", str(LOG_TAIL_LINES), name], 60)
+        tail = (logs.stdout + logs.stderr)[-4000:]
+        await self.ledger.finish_job(job_id, "killed", None, f"{PAUSED}\n{tail}")
+        await docker.remove_run_containers(self.settings, run_id)
+        log.info("job %s killed at startup: the agent is paused", job_id)

@@ -47,6 +47,9 @@ export function Stage(props: {
         <Heading tag="Lichess" title={t('lichess.heading', { opponent: live.opponent.name })}
                  detail={`gen-${live.generation} · ${live.time_control}`} />
       )}
+      {tab === 'arena' && data.agent === 'frozen' && (
+        <p className="text-[14px] text-muted-foreground">{t('frozen.note', { gen: data.champion.id })}</p>
+      )}
       <div id={`stage-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-w-0">
         {work ? (
           <WorkCard experimentId={work.id} running={running !== null} streamed={props.events}
@@ -160,6 +163,7 @@ function waitingText({ t, f }: I18n, data: Ready): string | undefined {
 
 function captionLabel({ t }: I18n, agent: Ready['agent']) {
   if (agent === 'paused') return t('agent.paused')
+  if (agent === 'frozen') return t('caption.frozen')
   if (agent === 'waiting') return t('caption.waiting')
   return agent === 'working' ? t('caption.thinking') : t('caption.last')
 }

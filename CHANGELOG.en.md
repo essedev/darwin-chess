@@ -2,6 +2,10 @@
 
 What is new in the lab, most recent first.
 
+## 0.8.0, 17 December 2026
+
+- **The experiment is paused**: since 13 December no change by the agent has beaten the champion. The ideas left are worth a few points, fewer than the referee can tell apart with the games the server plays in a day, and going on would take far more compute. So the agent stops: no more sessions or long jobs. The champion, gen-42, keeps playing on Lichess, and every game still gets its analysis and commentary. The live page says the experiment is paused, and the whole history stays on the site.
+
 ## 0.7.1, 7 December 2026
 
 - **The agent knows how to wait**: when its next step depends on a long job or a verdict, the agent ends the session and the next one starts when the job ends, when the verdict arrives or after the hours it chose. Before, one started every two minutes: on 7 December, waiting for a 20-hour job, it opened about sixty in three hours just to check it had not ended.

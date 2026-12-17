@@ -8,6 +8,8 @@
 - A session the agent ends with `wait` holds the next one until an event: a job's end, a
   verdict, the host's drain or reflection, or the hours it asked for.
 - When enabled, the Lichess bot plays the champion of the time alongside all of this.
+- With the agent paused (`agent_enabled` off) only the bot, the commentary and the backups
+  run, and the referee judges only what was already queued (DECISIONS #36).
 - A commentary worker writes texts for the public site from finished games, verdicts and
   submissions, in its own task and budget: it never holds any of the above up.
 """
@@ -87,7 +89,7 @@ class Orchestrator:
             if not (memory / name).exists():
                 (memory / name).write_text((SEED_MEMORY / name).read_text())
         await agent_memory.keep(self.settings, "startup")
-        await self.jobs.recover()
+        await self.jobs.recover(adopt=self.settings.agent_enabled)
         for row in await self.ledger.unfinished_experiments():
             if row.status == "judging" and row.candidate_commit:
                 self.queue.put_nowait(row.id)  # judged again after a restart
@@ -168,7 +170,11 @@ class Orchestrator:
             playing = asyncio.create_task(bot.run())
         watching = asyncio.create_task(self._watch_drain(bot))
         try:
-            await self.agent_loop(max_sessions)
+            if self.settings.agent_enabled:
+                await self.agent_loop(max_sessions)
+            else:
+                log.info("the agent is paused: no sessions, the bot plays the champion")
+                await self.draining.wait()
             if max_sessions is not None:  # test runs: wait for the last verdict
                 await self.queue.join()
             if self.draining.is_set():

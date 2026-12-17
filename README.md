@@ -4,7 +4,7 @@
 
 An LLM agent writes a chess engine in Rust from an empty crate and keeps evolving it on its own. A change survives only if it wins real games against the previous version, judged by a referee the agent cannot see or touch.
 
-Status: running 24/7 since 2026-11-25, with the games, the agent's reasoning and the spend shown live on the site.
+Status: the agent has been paused since 2026-12-17 (DECISIONS #36). The champion, gen-42, keeps playing on Lichess, and the site keeps the whole history: games, the agent's reasoning, verdicts and spend. It ran 24/7 from 2026-11-25.
 
 ![The live page: the champion's strength and the latest generations, the referee's match on the board, the verdict and the day's spend](docs/screenshots/live-en.png)
 
@@ -14,13 +14,13 @@ How far does a cheap, autonomous LLM agent get at building a chess engine when e
 
 ## Short answer
 
-Results as of 2026-12-03, after eight days:
+Results as of 2026-12-17, when the agent was paused after 22 days:
 
-- The champion is **gen-28**, at about **2,368 ± 38** absolute Elo against limited-strength Stockfish (95% margin, joint estimate). That estimate adds up the gains of the matches between champions; the Stockfish ladder alone has measured about 2,300 since gen-24 (gen-24 2,317 ± 66, gen-28 2,282 ± 71), and the bot holds about 2,000 on Lichess. The last self-play gains have not shown against anyone else.
+- The champion is **gen-42**, at about **2,756 ± 53** absolute Elo against limited-strength Stockfish (95% margin, joint estimate) and about **2,220** on Lichess (265 rated games). Against full-strength engines with a known CCRL rating, gen-40 measured about 200 below the Stockfish scale (DECISIONS #35).
 - The climb from gen-8 (1,488 ± 82) to gen-15 (2,113 ± 40) took one night: seven generations, each a textbook search or evaluation technique (quiescence, transposition table, null-move pruning, late move reductions, history heuristic, tapered piece-square tables, repetition draws). Before gen-8 the agent had spent four generations on evaluation tweaks worth 17 to 42 Elo each. After gen-15 the steps shrank: thirteen generations in six days, worth 16 to 62 Elo each.
-- Of 134 iterations, 29 were accepted (the seed move generator and gen-1 to gen-28), 35 rejected by the referee (33 in the match, 2 at smoke), 51 ended without a submission, 10 stale, 7 failed (6 errors, 1 stopped by a session limit) and 2 are under judgement. Until 3 December almost every unsubmitted one was the agent dropping its own change after a local match it plays with a tool it wrote, below a bar it set itself (see `docs/BACKLOG.md`).
-- The agent is Claude Haiku 5.5 running in pi at effort `high`. The 145 sessions (134 iterations and 11 reflections) cost 1.76 $ in all, about 1.3 cents per iteration, while the referee played 114,240 match games. The bottleneck is the referee's CPU: 3 games in parallel keep about 3 of the 10 cores busy, about 420 games an hour, and a match between two engines of nearly equal strength lasts up to 3,000 games, about seven hours.
-- Of 17 jobs, the first three played self-play games for a Texel-style fit of the evaluation weights (experiments 75 and 76), which lost locally; the other fourteen were local matches the agent used to screen its own changes. No job has trained the network the design calls for: the evaluation is still written by the agent by hand.
+- From 3 December, on the long horizon (DECISIONS #32), gen-29 to gen-42 came in ten days. The largest steps came from an evaluation the agent trained instead of writing it: a small network on top of its hand-written evaluation (+63 Elo over the parent), then the same network on labels from a depth-8 search (+82). Beside them, a clock that spends more time on uncertain positions (+82) and shallow pruning (+33 to +62).
+- After 13 December nothing passed: three submissions (-9.7, +2.8 inconclusive after 3,000 games, -8.2) and about forty local screens of the agent's own, all near zero. The ideas left are worth +2 to +5 Elo, while the referee's SPRT (bounds 0 and 10, at most 3,000 games) passes mainly gains of +10 or more, and resolving smaller ones takes more games than the server plays in a day. The agent wrote the same diagnosis in its own strategy: the measurement is the bottleneck.
+- Of 456 iterations, 43 were accepted, 50 rejected by the referee, 337 ended without a submission, 17 were stale, 6 failed and 3 were stopped by a session limit. The agent is Claude Haiku 5.5 running in pi at effort `high`: the 500 sessions (456 iterations and 44 reflections) cost 5.47 $ in all. Most of the agent's 94 jobs were local matches screening its changes; the others generated self-play labels and trained the network.
 - On 3 December the setup changed (DECISIONS #32). The agent's strategy had become a list of about forty small ideas, all flat or negative, and the platform pushed it there: each session asked for one experiment to submit and started again from the champion. Now the agent works on a workbench that persists between sessions, no session has to end with a submission, and the prompt welcomes work of days whose first versions lose.
 
 ## Hardware and setup
@@ -101,7 +101,7 @@ make run-sessions n=3          # a few trial sessions, then stop
 make dev                       # API on :4730, dashboard on :4731
 ```
 
-`make run-core` runs the experiment without a session limit; `make up` runs it in Docker Compose (`core` and `api`). `make deploy` updates a remote server over ssh without interrupting the agent's session or the Lichess game in progress: it reads `DEPLOY_HOST` and `DEPLOY_DIR` from an untracked `Makefile.local`. `make check` runs format, lint, typecheck and tests.
+`make run-core` runs the experiment without a session limit; `make up` runs it in Docker Compose (`core` and `api`). `make deploy` updates a remote server over ssh without interrupting the agent's session or the Lichess game in progress: it reads `DEPLOY_HOST` and `DEPLOY_DIR` from an untracked `Makefile.local`. With `DARWIN_AGENT_ENABLED=false` in `.env`, `core` runs without the agent: only the Lichess bot, the game commentary and the backups. `make check` runs format, lint, typecheck and tests.
 
 ## Limits
 

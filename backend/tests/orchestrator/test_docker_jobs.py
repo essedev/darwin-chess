@@ -145,6 +145,35 @@ async def test_a_job_outlives_a_restart_of_core(
     assert (settings.data_dir / "jobs" / str(job_id) / "out" / "finished").exists()
 
 
+async def test_a_paused_agent_closes_a_running_job_at_startup(
+    tmp_path: Path, ledger: Ledger, images: None
+) -> None:
+    settings = settings_for(tmp_path)
+    before = Jobs(settings, ledger, on_done=ignore)
+    job_id = await before.start(
+        await started_experiment(ledger), "echo 40 games; sleep 60", "A job", hours=0.05
+    )
+    watchers = list(before._watchers.values())
+    for watcher in watchers:
+        watcher.cancel()
+    await asyncio.gather(*watchers, return_exceptions=True)
+    woken: list[int] = []
+
+    async def done(job_id: int) -> None:
+        woken.append(job_id)
+
+    await Jobs(settings, ledger, on_done=done).recover(adopt=False)
+    [job] = await ledger.jobs()
+    assert (job.id, job.status) == (job_id, "killed")
+    assert job.log_tail is not None and job.log_tail.startswith(jobs_module.PAUSED)
+    assert "40 games" in job.log_tail
+    assert woken == []  # no session would read it
+    gone = await docker.run(
+        [settings.docker_bin, "ps", "-a", "-q", "--filter", f"name=darwin-job-{job_id}"], 30
+    )
+    assert gone.stdout.strip() == ""
+
+
 async def test_a_running_job_without_its_container_is_closed_at_startup(
     tmp_path: Path, ledger: Ledger
 ) -> None:

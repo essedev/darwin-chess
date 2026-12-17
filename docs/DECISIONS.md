@@ -294,3 +294,14 @@ The joint fit adds less than 40 (2,698 against 2,660 from the ladder alone), so 
 The anchors stay Stockfish alone: one scale, readable and reproducible, over a ladder of several engines whose ratings come from different lists. The site instead shows the champion's Lichess performance beside the Stockfish Elo, with the same weight, and says that the two scales do not compare; the help gives the numbers above.
 
 Rejected: replacing the anchors with full-strength engines of known CCRL rating, which would move every estimate down by about 200 and fix the level better, at the cost of a second scale whose ratings are less sure than Stockfish's own and of a ladder to rebuild for the low rungs; leaving the Lichess performance as a footnote, which kept a visitor comparing 2,700 with the ratings of the bot's opponents.
+
+## #36 The agent can be paused while the champion keeps playing
+
+Status: active. Date: 2026-12-17.
+
+From 13 December nothing passed the referee: three submissions (-9.7, +2.8 inconclusive at 3,000 games, -8.2) and about forty local screens near zero. The ideas left are worth +2 to +5 Elo, below what the SPRT (bounds 0 and 10, at most 3,000 games) and the server's games per day can resolve. Growing again needs more compute, a finer SPRT and longer verdicts; the experiment is not to take more of the server than it does now, so the agent is paused.
+
+`DARWIN_AGENT_ENABLED=false` keeps `core` running without the agent loop: no sessions, and a job left running is killed at startup with its output kept, since no session would read it. The Lichess bot keeps playing the champion, with the Stockfish review and commentary of its games, the referee judges only what was already queued, the daily ledger copy goes on, and the site says the experiment is paused. About one core instead of five or six, and the agent's spend goes to zero. Turning it back on is the same variable: the agent resumes from its workbench and its memory as they are.
+
+Rejected: stopping `core` altogether, which would stop the bot too; the bot alone through `--lichess-games`, a trial mode without the game review, commentary, backups or the drain before a deploy; moving the experiment to another server, which frees about one core on this one for a day of work.
+

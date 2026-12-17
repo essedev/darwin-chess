@@ -12,7 +12,8 @@ export function TopBar({ data, connected }: { data: Ready; connected: boolean })
   const phaseIndex = Math.max(0, PHASES.indexOf(data.phase))
   const champion = data.champion.id
   const racing = data.on_trial ?? (data.current && ['running', 'judging'].includes(data.current.status) ? data.current : null)
-  const live = connected && data.agent !== 'paused'
+  const frozen = data.agent === 'frozen'
+  const live = connected && data.agent !== 'paused' && !frozen
   const session = data.current?.status === 'running' ? data.current : null
   return (
     <header className="col-span-full flex flex-wrap items-center gap-x-4 gap-y-2.5">
@@ -23,7 +24,9 @@ export function TopBar({ data, connected }: { data: Ready; connected: boolean })
             ? t('top.noChampion')
             : racing
               ? t('top.racing', { id: racing.id, next: champion + 1 })
-              : t('top.waiting')}
+              : frozen
+                ? t('top.frozen')
+                : t('top.waiting')}
         </p>
       </div>
       <span
@@ -33,7 +36,7 @@ export function TopBar({ data, connected }: { data: Ready; connected: boolean })
         )}
       >
         <i className={cn('size-[7px] rounded-full bg-current', live && 'animate-pulse')} />
-        {!connected ? t('top.disconnected') : data.agent === 'paused' ? t('agent.paused') : t('top.live')}
+        {!connected ? t('top.disconnected') : frozen ? t('agent.frozen') : data.agent === 'paused' ? t('agent.paused') : t('top.live')}
       </span>
       {session && (
         <a href={href('sessione', { id: String(session.id) })}

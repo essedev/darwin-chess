@@ -4,7 +4,7 @@
 
 Un agente LLM scrive un motore di scacchi in Rust partendo da un crate vuoto e continua a farlo evolvere da solo. Una modifica sopravvive solo se vince partite vere contro la versione precedente, giudicata da un arbitro che l'agente non può vedere né toccare.
 
-Stato: in esecuzione 24/7 dal 25 novembre 2026, con le partite, il ragionamento dell'agente e la spesa mostrati in diretta sul sito.
+Stato: l'agente è in pausa dal 17 dicembre 2026 (DECISIONS #36). Il campione, gen-42, continua a giocare su Lichess, e il sito conserva tutta la storia: partite, ragionamento dell'agente, verdetti e spesa. È rimasto acceso 24/7 dal 25 novembre 2026.
 
 ![La Diretta: la forza del campione e le ultime generazioni, la partita dell'arbitro sulla scacchiera, il verdetto e la spesa del giorno](docs/screenshots/live-en.png)
 
@@ -14,13 +14,13 @@ Fin dove arriva un agente LLM economico e autonomo nel costruire un motore di sc
 
 ## Risposta breve
 
-Risultati al 3 dicembre 2026, dopo otto giorni:
+Risultati al 17 dicembre 2026, quando l'agente è stato messo in pausa dopo 22 giorni:
 
-- Il campione è **gen-28**, a circa **2.368 ± 38** di Elo assoluto contro Stockfish a forza limitata (margine al 95%, stima congiunta). Quella stima somma i guadagni dei match fra campioni; la scala di Stockfish da sola misura circa 2.300 da gen-24 (gen-24 2.317 ± 66, gen-28 2.282 ± 71), e il bot su Lichess resta intorno a 2.000. Gli ultimi guadagni in self-play non si sono visti contro nessun altro.
+- Il campione è **gen-42**, a circa **2.756 ± 53** di Elo assoluto contro Stockfish a forza limitata (margine al 95%, stima congiunta) e a circa **2.220** su Lichess (265 partite con punteggio). Contro motori a piena forza con un rating CCRL noto, gen-40 ha misurato circa 200 punti sotto la scala di Stockfish (DECISIONS #35).
 - La salita da gen-8 (1.488 ± 82) a gen-15 (2.113 ± 40) ha preso una notte: sette generazioni, ognuna una tecnica di ricerca o di valutazione da manuale (ricerca di quiescenza, tabella delle trasposizioni, null move pruning, late move reductions, history heuristic, tabelle pezzo-casa graduate, patta per ripetizione). Prima di gen-8 l'agente aveva passato quattro generazioni a ritoccare la valutazione, fra 17 e 42 Elo l'uno. Dopo gen-15 i passi si sono accorciati: tredici generazioni in sei giorni, fra 16 e 62 Elo l'una.
-- Su 134 iterazioni, 29 sono state accettate (il generatore di mosse iniziale e le generazioni da gen-1 a gen-28), 35 bocciate dall'arbitro (33 nel match, 2 alle partite di smoke), 51 chiuse senza consegna, 10 superate da un campione nuovo, 7 fallite (6 errori, 1 fermata da un limite della sessione) e 2 sono in giudizio. Fino al 3 dicembre quasi tutte quelle senza consegna erano l'agente che scartava da sé la propria modifica dopo un match locale, giocato con uno strumento che si è scritto, sotto una soglia che si era dato da solo (vedi `docs/BACKLOG.md`).
-- L'agente è Claude Haiku 5.5 dentro pi, a sforzo `high`. Le 145 sessioni (134 iterazioni e 11 riflessioni) sono costate 1,76 $ in tutto, circa 1,3 centesimi a iterazione, mentre l'arbitro ha giocato 114.240 partite di match. Il collo di bottiglia è la CPU dell'arbitro: 3 partite in parallelo tengono occupati circa 3 dei 10 core, circa 420 partite l'ora, e un match fra due motori quasi alla pari dura fino a 3.000 partite, circa sette ore.
-- Dei 17 job, i primi tre hanno giocato partite contro sé stesso per tarare i pesi della valutazione alla maniera di Texel (esperimenti 75 e 76), con un risultato che in locale perdeva; gli altri quattordici erano match locali con cui l'agente vagliava le proprie modifiche. Nessun job ha ancora addestrato la rete prevista dal progetto: la valutazione la scrive ancora l'agente a mano.
+- Dal 3 dicembre, con l'orizzonte lungo (DECISIONS #32), sono arrivate le generazioni da gen-29 a gen-42 in dieci giorni. I passi più grandi sono venuti da una valutazione che l'agente ha addestrato invece di scriverla: una piccola rete sopra la sua valutazione scritta a mano (+63 Elo sul genitore), poi la stessa rete su etichette prese da una ricerca a profondità 8 (+82). Accanto, un orologio che dedica più tempo alle posizioni incerte (+82) e potature poco profonde (da +33 a +62).
+- Dopo il 13 dicembre non è passato più niente: tre consegne (-9,7, +2,8 senza verdetto dopo 3.000 partite, -8,2) e una quarantina di prove locali dell'agente, tutte intorno a zero. Le idee rimaste valgono da +2 a +5 Elo, mentre l'SPRT dell'arbitro (limiti 0 e 10, al massimo 3.000 partite) fa passare soprattutto guadagni da +10 in su, e distinguere quelli più piccoli richiede più partite di quante il server ne giochi in un giorno. L'agente ha scritto la stessa diagnosi nella sua strategia: il collo di bottiglia è la misura.
+- Su 456 iterazioni, 43 sono state accettate, 50 bocciate dall'arbitro, 337 chiuse senza consegna, 17 superate da un campione nuovo, 6 fallite e 3 fermate da un limite della sessione. L'agente è Claude Haiku 5.5 dentro pi, a sforzo `high`: le 500 sessioni (456 iterazioni e 44 riflessioni) sono costate 5,47 $ in tutto. La maggior parte dei suoi 94 job erano match locali per vagliare le modifiche; gli altri hanno generato etichette in self-play e addestrato la rete.
 - Il 3 dicembre l'impostazione è cambiata (DECISIONS #32). La strategia dell'agente era diventata un elenco di una quarantina di idee piccole, tutte piatte o negative, e la piattaforma lo spingeva lì: ogni sessione chiedeva un esperimento da consegnare e ripartiva dal campione. Ora l'agente lavora su un banco che resta da una sessione all'altra, nessuna sessione deve finire con una consegna, e il prompt accoglie lavori di giorni le cui prime versioni perdono.
 
 ## Hardware e setup
@@ -101,7 +101,7 @@ make run-sessions n=3          # qualche sessione di prova, poi si ferma
 make dev                       # API su :4730, dashboard su :4731
 ```
 
-`make run-core` fa girare l'esperimento senza limite di sessioni; `make up` lo fa girare in Docker Compose (`core` e `api`). `make deploy` aggiorna un server remoto via ssh senza interrompere la sessione dell'agente né la partita Lichess in corso: legge `DEPLOY_HOST` e `DEPLOY_DIR` da un `Makefile.local` non versionato. `make check` esegue format, lint, typecheck e test.
+`make run-core` fa girare l'esperimento senza limite di sessioni; `make up` lo fa girare in Docker Compose (`core` e `api`). `make deploy` aggiorna un server remoto via ssh senza interrompere la sessione dell'agente né la partita Lichess in corso: legge `DEPLOY_HOST` e `DEPLOY_DIR` da un `Makefile.local` non versionato. Con `DARWIN_AGENT_ENABLED=false` nel `.env`, `core` gira senza l'agente: solo il bot Lichess, i commenti alle partite e i backup. `make check` esegue format, lint, typecheck e test.
 
 ## Limiti
 

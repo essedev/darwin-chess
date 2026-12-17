@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # pi's reasoning level, sent to Anthropic as the effort of adaptive thinking. High: at
     # "low" the agent kept to small safe tweaks; sessions still cost a few cents (DECISIONS #25).
     llm_thinking: str = "high"
+    # Off: core runs no agent sessions, so no jobs and nothing new to judge, while the Lichess
+    # bot, the commentary and the backups go on with the champion in office (DECISIONS #36).
+    agent_enabled: bool = True
     daily_budget_usd: float = 2.0
     # Per agent session: the orchestrator aborts pi past any of these.
     session_max_usd: float = 0.25

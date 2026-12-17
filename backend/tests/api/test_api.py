@@ -299,3 +299,25 @@ def test_the_overview_says_until_when_the_agent_waits(client: TestClient, ledger
     asyncio.run(go(0.0))  # a wait already over: the agent is idle again
     body = client.get("/api/overview").json()
     assert (body["agent"], body["waiting"]) == ("idle", None)
+
+
+def test_a_paused_agent_is_frozen_and_waits_for_nothing(
+    client: TestClient, ledger_url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed(ledger_url)
+
+    async def go() -> None:
+        ledger = Ledger(ledger_url)
+        exp = await ledger.start_experiment(
+            kind="iteration", phase=Phase.EVOLUTION, base_commit="0" * 40,
+            base_generation_id=0, trigger="continue",
+        )  # fmt: skip
+        await ledger.add_event(exp, "status", {"state": "waiting", "hours": 4.0})
+        await ledger.finish_experiment(exp, "unsubmitted")
+        await ledger.close()
+
+    asyncio.run(go())
+    monkeypatch.setenv("DARWIN_AGENT_ENABLED", "false")
+    get_settings.cache_clear()
+    body = client.get("/api/overview").json()
+    assert (body["agent"], body["waiting"]) == ("frozen", None)

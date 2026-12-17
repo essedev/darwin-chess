@@ -87,7 +87,8 @@ export type Overview =
       /** The experiment the referee is judging now (the queued ones are "judging" too). */
       on_trial?: Experiment | null
       previous: Experiment | null
-      agent: 'working' | 'waiting' | 'idle' | 'paused'
+      /** `frozen`: the experiment is paused, only the Lichess bot plays (DECISIONS #36). */
+      agent: 'working' | 'waiting' | 'idle' | 'paused' | 'frozen'
       /** The wait the last session ended on: at most until `until`, sooner at a job's end or a verdict. */
       waiting?: { session: number; since: string; until: string } | null
       spend: {
