@@ -12,6 +12,11 @@ What the agent would need before it is turned back on (DECISIONS #36), from the 
 - **Idle cores**: one job at a time (`MAX_RUNNING`) with 4 CPUs, while the referee ran about 18% of the time from 14 to 17 December. A second job needs more memory than Docker Desktop's 5.85 GB.
 - **Another server**: on 17 December gen-42 searched 3.17 M nodes/s on one core of the M4 and 2.95 M on marte (Xeon E-2286G, AVX2 build; 2.47 M without), 19 M at most over 9 engines there: about the same compute. Only a machine with many more cores changes the games per day.
 
+## Site
+
+- **Why the agent stopped, on Evolution**: variant A3 of concept E (`docs/concepts/concept-e-pausa.html`) plotted the attempts after gen-42 against the referee's +10 bound. It explains the pause better than the balance the Live page shows, and was set aside for the Live page only because it belongs on Evolution (DECISIONS #37).
+- **The Live screenshot in the READMEs** (`docs/screenshots/live-en.png`) shows the running experiment, with the referee's match and the day's spend; the live site now opens on the epilogue. Retake it, and its caption in both READMEs, if the page should match what a visitor sees.
+
 ## Opening book
 
 - **M6 Opening book**: a book filtered by Stockfish instead of the random one the referee generates (per DECISIONS #10). The anchor ladder is already done.
