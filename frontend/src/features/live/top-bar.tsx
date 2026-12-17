@@ -2,13 +2,14 @@ import { useI18n } from '@/i18n/context'
 import type { Overview } from '@/lib/api'
 import { href } from '@/lib/use-route'
 import { cn } from '@/lib/utils'
-import { PHASES } from './format'
+import { PHASES, pausedSince } from './format'
 
 type Ready = Extract<Overview, { ready: true }>
 
 /** The generation in office, what is racing to replace it, whether we are live, the phases by name. */
 export function TopBar({ data, connected }: { data: Ready; connected: boolean }) {
-  const { t } = useI18n()
+  const { t, f } = useI18n()
+  const since = pausedSince(data)
   const phaseIndex = Math.max(0, PHASES.indexOf(data.phase))
   const champion = data.champion.id
   const racing = data.on_trial ?? (data.current && ['running', 'judging'].includes(data.current.status) ? data.current : null)
@@ -36,7 +37,7 @@ export function TopBar({ data, connected }: { data: Ready; connected: boolean })
         )}
       >
         <i className={cn('size-[7px] rounded-full bg-current', live && 'animate-pulse')} />
-        {!connected ? t('top.disconnected') : frozen ? t('agent.frozen') : data.agent === 'paused' ? t('agent.paused') : t('top.live')}
+        {!connected ? t('top.disconnected') : frozen ? (since ? t('agent.frozenSince', { date: f.longDate(since) }) : t('agent.frozen')) : data.agent === 'paused' ? t('agent.paused') : t('top.live')}
       </span>
       {session && (
         <a href={href('sessione', { id: String(session.id) })}

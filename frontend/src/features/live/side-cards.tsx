@@ -2,6 +2,7 @@ import { Panel } from '@/components/panel'
 import { useI18n } from '@/i18n/context'
 import { type Experiment, type JudgedMatch, type Lichess, type MatchProgress, type Overview, useMatches } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { BalancePanel, TotalSpendPanel } from './epilogue'
 import { titleText } from './format'
 import { JudgedMatches } from './judged-matches'
 import { RecentGames } from './lichess-recent'
@@ -9,10 +10,22 @@ import type { Tab } from './stage'
 
 type Ready = Extract<Overview, { ready: true }>
 
-/** The right column: the question on trial, the spend, the last three results. */
+/**
+ * The right column: the question on trial, the spend, the last three results. With the experiment
+ * paused and nothing left to judge, the referee's balance, the total spend and the bot's games.
+ */
 export function SideCards({ data, tab, lichess }: { data: Ready; tab: Tab; lichess: { isError: boolean; data: Lichess | undefined } }) {
   const matches = useMatches()
   const last = matches.data?.[0] ?? null
+  if (data.agent === 'frozen' && !data.on_trial) {
+    return (
+      <aside className="order-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3.5 xl:order-none">
+        <BalancePanel data={data} />
+        <TotalSpendPanel data={data} />
+        <RecentGames query={lichess} />
+      </aside>
+    )
+  }
   return (
     <aside className="order-2 grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-3.5 xl:order-none">
       <VerdictPanel trial={data.on_trial ?? null} last={last} />

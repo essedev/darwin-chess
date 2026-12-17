@@ -5,6 +5,7 @@ Le novità del laboratorio, dalla più recente.
 ## 0.8.0, 17 dicembre 2026
 
 - **L'esperimento è in pausa**: dal 13 dicembre nessuna modifica dell'agente ha battuto il campione. Le idee rimaste valgono pochi punti, meno di quanti l'arbitro riesca a distinguere con le partite che il server gioca in un giorno, e per andare avanti servirebbe molto più calcolo. L'agente quindi si ferma: niente più sessioni né lavori lunghi. Il campione, gen-42, continua a giocare su Lichess, e ogni sua partita ha ancora la sua analisi e il suo commento. La diretta dice che l'esperimento è in pausa, e tutta la storia resta sul sito.
+- **La diretta di un esperimento in pausa**: la pagina si apre sulla partita del bot su Lichess. Al posto dell'ultima sessione dell'agente c'è il riassunto dell'esperimento: perché si è fermato, quante generazioni, sessioni, dollari e partite, e dove leggere il resto. Al posto della spesa del giorno c'è quanto è costato in tutto, al posto dell'ultimo verdetto il bilancio dell'arbitro, con le modifiche promosse e quelle bocciate.
 
 ## 0.7.1, 7 dicembre 2026
 

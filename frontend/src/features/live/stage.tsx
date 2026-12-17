@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { AgentLine } from '@/features/session/agent-line'
 import { WorkCard } from '@/features/session/work-card'
 import { ArenaGame } from './arena-game'
+import { ClosingCard } from './epilogue'
 import { JobLine } from './job-line'
 import { matchLabel, plainText, titleText } from './format'
 import { LichessPanel } from './lichess-game'
@@ -16,7 +17,7 @@ type LichessQuery = { isPending: boolean; isError: boolean; data: Lichess | unde
 /**
  * The middle column: which game, what it is about, the board, what the agent is doing and the
  * long jobs it left running. With no referee game the arena shows the agent's session instead
- * of an empty board.
+ * of an empty board, or the closing card when the experiment is paused.
  */
 export function Stage(props: {
   data: Ready
@@ -31,7 +32,9 @@ export function Stage(props: {
   const { t } = i18n
   const live = lichess.data?.live ?? null
   const running = data.current?.status === 'running' ? data.current : null
-  const work = tab === 'arena' && !game && !data.on_trial ? data.current : null
+  const idle = tab === 'arena' && !game && !data.on_trial
+  const closing = idle && data.agent === 'frozen'
+  const work = idle && !closing ? data.current : null
   return (
     <div className="order-1 grid min-w-0 content-start gap-3.5 xl:order-none">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -47,11 +50,10 @@ export function Stage(props: {
         <Heading tag="Lichess" title={t('lichess.heading', { opponent: live.opponent.name })}
                  detail={`gen-${live.generation} · ${live.time_control}`} />
       )}
-      {tab === 'arena' && data.agent === 'frozen' && (
-        <p className="text-[14px] text-muted-foreground">{t('frozen.note', { gen: data.champion.id })}</p>
-      )}
       <div id={`stage-${tab}`} role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-w-0">
-        {work ? (
+        {closing ? (
+          <ClosingCard data={data} />
+        ) : work ? (
           <WorkCard experimentId={work.id} running={running !== null} streamed={props.events}
                     waiting={data.waiting?.session === work.id ? waitingText(i18n, data) : undefined} />
         ) : tab === 'arena' ? (
@@ -60,7 +62,7 @@ export function Stage(props: {
           <LichessPanel query={lichess} />
         )}
       </div>
-      {work ? null : running ? (
+      {work || data.agent === 'frozen' ? null : running ? (
         <AgentLine experimentId={running.id} events={props.events} />
       ) : (
         <Caption events={props.events} agent={data.agent} />
@@ -163,7 +165,6 @@ function waitingText({ t, f }: I18n, data: Ready): string | undefined {
 
 function captionLabel({ t }: I18n, agent: Ready['agent']) {
   if (agent === 'paused') return t('agent.paused')
-  if (agent === 'frozen') return t('caption.frozen')
   if (agent === 'waiting') return t('caption.waiting')
   return agent === 'working' ? t('caption.thinking') : t('caption.last')
 }

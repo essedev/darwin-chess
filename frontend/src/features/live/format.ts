@@ -1,4 +1,4 @@
-import type { Commentary, Phase } from '@/lib/api'
+import type { Commentary, Overview, Phase } from '@/lib/api'
 import { type I18n, type Lang, type Picked, pickText } from '@/i18n/context'
 
 export const PHASES: readonly (Phase | 'world')[] = ['genesis', 'first_steps', 'evolution', 'world']
@@ -116,4 +116,9 @@ export function overlap(points: EloPoint[]): [number, number] | null {
   const low = Math.max(...points.map((p) => p.elo - p.error))
   const high = Math.min(...points.map((p) => p.elo + p.error))
   return low <= high ? [low, high] : null
+}
+
+/** When the agent stopped: the start of its last session, which is the last thing it did. */
+export function pausedSince(data: Extract<Overview, { ready: true }>): string | null {
+  return data.agent === 'frozen' ? (data.current?.created_at ?? null) : null
 }

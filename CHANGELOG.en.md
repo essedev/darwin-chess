@@ -5,6 +5,7 @@ What is new in the lab, most recent first.
 ## 0.8.0, 17 December 2026
 
 - **The experiment is paused**: since 13 December no change by the agent has beaten the champion. The ideas left are worth a few points, fewer than the referee can tell apart with the games the server plays in a day, and going on would take far more compute. So the agent stops: no more sessions or long jobs. The champion, gen-42, keeps playing on Lichess, and every game still gets its analysis and commentary. The live page says the experiment is paused, and the whole history stays on the site.
+- **The live page of a paused experiment**: the page opens on the bot's game on Lichess. In place of the agent's last session there is the experiment's summary: why it stopped, how many generations, sessions, dollars and games, and where to read the rest. In place of the day's spend there is what it cost in all, in place of the last verdict the referee's balance, with the changes promoted and those rejected.
 
 ## 0.7.1, 7 December 2026
 
