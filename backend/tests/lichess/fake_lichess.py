@@ -60,6 +60,10 @@ class FakeLichess:
         self.rate_limits: list[float | None] = []
         self.challenged_at: list[float] = []
         self.refused_moves: list[str] = []
+        # A game Lichess lost track of: we are black, white never moves, only keep-alives.
+        self.lost = False
+        self.aborted: list[str] = []
+        self.games_opened = 0
 
     def start_game(self) -> None:
         self.events.put_nowait({"type": "gameStart", "game": {
@@ -145,6 +149,8 @@ class FakeLichess:
 
         @app.get("/api/bot/game/stream/{game_id}")
         async def game(game_id: str) -> StreamingResponse:
+            self.games_opened += 1
+
             async def items() -> AsyncIterator[dict[str, Any]]:
                 yield {
                     "type": "gameFull", "id": game_id, "rated": True, "speed": "blitz",
@@ -154,6 +160,9 @@ class FakeLichess:
                     "clock": {"initial": CLOCK_MS, "increment": INC_MS},
                     "state": self._state(),
                 }  # fmt: skip
+                while self.lost:
+                    await asyncio.sleep(0.05)
+                    yield {}
                 while True:
                     state = await self.states.get()
                     yield state
@@ -161,6 +170,11 @@ class FakeLichess:
                         return
 
             return ndjson(items())
+
+        @app.post("/api/bot/game/{game_id}/abort")
+        async def abort(game_id: str) -> dict[str, Any]:
+            self.aborted.append(game_id)
+            return {"ok": True}
 
         @app.post("/api/bot/game/{game_id}/move/{uci}", response_model=None)
         async def move(game_id: str, uci: str) -> dict[str, Any] | JSONResponse:

@@ -4,10 +4,11 @@ to the ledger, Stockfish evaluates it (and finds the worst move of a loss), and
 there once it is over). An optional callback hears of every recorded game."""
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import AsyncGenerator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -32,6 +33,15 @@ MIN_PLIES_FOR_ANALYSIS = 10
 RATING_SETTLE_S = 2.0  # Lichess updates the rating right after the game, give it a moment
 GAME_STREAM_RETRIES = 8
 MOVE_RETRIES = 3
+# How long a game may stay silent past what both clocks allow. Lichess ends a game when a
+# clock runs out or nobody opens, so a longer silence is a game it lost track of: one kept
+# the bot waiting for 75 hours, its stream alive on keep-alives alone.
+STALL_MARGIN_S = 120.0
+STALLS = 2  # the first one only reconnects: the end of the game may have been missed
+
+
+class Stalled(Exception):
+    """The game stream said nothing for longer than the clocks allow."""
 
 
 @dataclass
@@ -99,6 +109,7 @@ class Game:
         self.color = color  # from gameStart; None: worked out from the players
         self.me = me
         self.live: LiveGame | None = None
+        self.abandoned = False  # given up on as stalled: the bot must not take it again
         self.live_path = settings.data_dir / "lichess" / "current.json"
 
     async def play(self, generation: int, spec: EngineSpec) -> None:
@@ -126,38 +137,48 @@ class Game:
         """Follow the game stream to the end, moving on our turns while the engine works."""
         game_id = self.game_id
         answered = -1  # plies at our last move: never answer the same position twice
-        failures = 0
+        failures = stalls = plies = 0
         while True:
             try:
-                async for event in self.client.game(self.game_id):
-                    failures = 0
-                    if event.get("type") == "gameFull":
-                        await self._on_full(generation, event)
-                        state = event["state"]
-                    elif event.get("type") == "gameState":
-                        state = event
-                    else:
-                        continue
-                    live = self.live
-                    if live is None:
-                        continue
-                    live.update(state)
-                    self._write_live(live)
-                    if live.status not in rules.UNFINISHED:
-                        return
-                    if (
-                        engine is None
-                        or len(live.moves) == answered
-                        or not rules.our_turn(live.initial_fen, len(live.moves), live.color)
-                    ):
-                        continue
-                    move = await self._think(engine, live)
-                    if move is None:
-                        engine = None  # stop moving: the clock will flag us
-                        continue
-                    if await self._send_move(move):
-                        answered = len(live.moves)
+                async with contextlib.aclosing(self.client.game(game_id)) as stream:
+                    while (event := await self._next(stream)) is not None:
+                        failures = 0
+                        if event.get("type") == "gameFull":
+                            await self._on_full(generation, event)
+                            state = event["state"]
+                        elif event.get("type") == "gameState":
+                            state = event
+                        else:
+                            continue
+                        live = self.live
+                        if live is None:
+                            continue
+                        live.update(state)
+                        self._write_live(live)
+                        if live.status not in rules.UNFINISHED:
+                            return
+                        if len(live.moves) > plies:
+                            plies, stalls = len(live.moves), 0
+                        if (
+                            engine is None
+                            or len(live.moves) == answered
+                            or not rules.our_turn(live.initial_fen, len(live.moves), live.color)
+                        ):
+                            continue
+                        move = await self._think(engine, live)
+                        if move is None:
+                            engine = None  # stop moving: the clock will flag us
+                            continue
+                        if await self._send_move(move):
+                            answered = len(live.moves)
                 log.warning("lichess: stream of %s ended before the game", game_id)
+            except Stalled:
+                stalls += 1
+                if stalls >= STALLS:
+                    await self._abandon()
+                    return
+                log.warning("lichess: %s is silent past its clocks, reconnecting", game_id)
+                continue
             except RateLimited:
                 log.warning("lichess: rate limited on %s", game_id)
                 await asyncio.sleep(RATE_LIMIT_S)
@@ -168,6 +189,33 @@ class Game:
                 log.error("lichess: giving up on the stream of %s", game_id)
                 return
             await asyncio.sleep(min(2.0**failures, MAX_BACKOFF_S))
+
+    async def _next(self, stream: AsyncGenerator[dict[str, Any]]) -> dict[str, Any] | None:
+        """The next event, None at the end of the stream. Keep-alives do not count as
+        events, so a stream that carries nothing else ends in `Stalled`."""
+        live = self.live
+        clocks_s = max(live.wtime, live.btime) / 1000 if live is not None else 0.0
+        try:
+            async with asyncio.timeout(clocks_s + STALL_MARGIN_S):
+                return await anext(stream, None)
+        except TimeoutError as silence:
+            raise Stalled from silence
+
+    async def _abandon(self) -> None:
+        """Leave a stalled game. Lichess lets us abort one that never really started; past
+        that there is nothing to claim, and the row stays unfinished."""
+        self.abandoned = True
+        log.error("lichess: %s is stalled, leaving it", self.game_id)
+        live = self.live
+        if live is None or len(live.moves) >= 2:
+            return
+        try:
+            await self.client.abort(self.game_id)
+        except (LichessError, httpx.HTTPError) as refused:
+            log.warning("lichess: %s not aborted: %s", self.game_id, refused)
+            return
+        live.status, live.result = "aborted", "aborted"
+        self._write_live(live)
 
     async def _on_full(self, generation: int, full: dict[str, Any]) -> None:
         if self.live is not None:

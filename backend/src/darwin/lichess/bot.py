@@ -62,6 +62,8 @@ class LichessBot:
         self.rating = rules.DEFAULT_RATING
         self.game: asyncio.Task[None] | None = None
         self.game_id: str | None = None
+        # Games left as stalled: Lichess announces them again at every reconnection.
+        self.stalled: set[str] = set()
         # A challenge we sent or accepted whose game has not started yet.
         self.pending_id: str | None = None
         self.challenge_backoff_s = RATE_LIMIT_S  # grows while challenges are rate limited
@@ -179,6 +181,9 @@ class LichessBot:
 
     def _on_game_start(self, game: dict[str, Any]) -> None:
         game_id = str(game.get("gameId") or game["id"])
+        if game_id in self.stalled:
+            log.info("lichess: %s is still open there, already left as stalled", game_id)
+            return
         self._clear_pending()
         if self.game is not None and not self.game.done():
             if self.game_id != game_id:
@@ -324,6 +329,8 @@ class LichessBot:
         try:
             await game.play(*choice)
         finally:
+            if game.abandoned:
+                self.stalled.add(game_id)
             self.games_played += 1
             if self.enough():
                 self.finished.set()

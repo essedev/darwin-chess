@@ -3,7 +3,7 @@ keep-alives. The token never leaves this process."""
 
 import json
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from typing import Any
 
 import httpx
@@ -64,7 +64,7 @@ class LichessClient:
             raise LichessError(f"POST {path}: {response.status_code} {response.text[:200]}")
         return response.json() if response.content else {}
 
-    async def _stream(self, path: str) -> AsyncIterator[dict[str, Any]]:
+    async def _stream(self, path: str) -> AsyncGenerator[dict[str, Any]]:
         async with self._http.stream("GET", path) as response:
             if response.status_code == 429:
                 raise await rate_limited(path, response)
@@ -80,14 +80,17 @@ class LichessClient:
         data: dict[str, Any] = response.json()
         return data
 
-    def events(self) -> AsyncIterator[dict[str, Any]]:
+    def events(self) -> AsyncGenerator[dict[str, Any]]:
         return self._stream("/api/stream/event")
 
-    def game(self, game_id: str) -> AsyncIterator[dict[str, Any]]:
+    def game(self, game_id: str) -> AsyncGenerator[dict[str, Any]]:
         return self._stream(f"/api/bot/game/stream/{game_id}")
 
     async def move(self, game_id: str, uci: str) -> None:
         await self._post(f"/api/bot/game/{game_id}/move/{uci}")
+
+    async def abort(self, game_id: str) -> None:
+        await self._post(f"/api/bot/game/{game_id}/abort")
 
     async def accept(self, challenge_id: str) -> None:
         await self._post(f"/api/challenge/{challenge_id}/accept")
