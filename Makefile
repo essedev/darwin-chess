@@ -110,6 +110,14 @@ reflect: ## Ask the server for a reflection out of turn: the agent rewrites its 
 	@test -n "$(DEPLOY_HOST)" || { echo "set DEPLOY_HOST in Makefile.local"; exit 1; }
 	ssh -o BatchMode=yes $(DEPLOY_HOST) 'mkdir -p $(DEPLOY_DIR)/data/control && touch $(DEPLOY_DIR)/data/control/reflect'
 
+GENOME_REMOTE ?= https://github.com/essedev/darwin-chess-genome.git
+
+publish-genome: ## Push the server's mirror (generations, experiments, workbench) to the public genome repository
+	@test -n "$(DEPLOY_HOST)" || { echo "set DEPLOY_HOST in Makefile.local"; exit 1; }
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	git clone -q --mirror "ssh://$(DEPLOY_HOST)/~/$(DEPLOY_DIR)/data/mirror.git" "$$tmp/mirror.git" && \
+	git -C "$$tmp/mirror.git" push "$(GENOME_REMOTE)" '+refs/darwin/*:refs/darwin/*' 'refs/darwin/gen-*:refs/tags/gen-*'
+
 restart-drained: ## On the Compose host: build, drain core, restart core and api
 	scripts/restart-drained.sh
 

@@ -25,8 +25,9 @@ Results as of 2026-12-17, when the agent was paused after 22 days:
 
 ## Hardware and setup
 
-- A MacBook Air M4 at home: 10 cores (4 performance, 6 efficiency), 16 GB, no fan, Docker Desktop. No GPU: Docker on a Mac cannot see it.
+- The experiment ran on a MacBook Air M4 at home: 10 cores (4 performance, 6 efficiency), 16 GB, no fan, Docker Desktop. No GPU: Docker on a Mac cannot see it.
 - The Docker VM sees all 10 cores (measured on 3 December), pending a one-hour load test: 2 for the agent's builds, 6 for games (3 in parallel), 4 for a job. Under sustained load the fanless Air slows down, and the mixed cores add noise, so a verdict needs more games.
+- Since 24 December 2026 the Lichess bot and the site run on a Lenovo ThinkCentre M920q (i5-8500T, 6 cores, 16 GB, Ubuntu): gen-42 searches there at about 38% of its speed on the M4, so its Lichess rating before and after that day does not compare (DECISIONS #38).
 - Agent: Claude Haiku 5.5 (Anthropic by default, OpenRouter as an option) inside [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent), pinned and driven in RPC mode, with a daily budget of 2 $ spread over the hours.
 - Backend: Python 3.13, FastAPI, SQLAlchemy 2.0 async, Alembic, python-chess (uv). Ledger: SQLite.
 - Frontend: React 19, TypeScript strict, Vite, Tailwind v4, shadcn/ui, TanStack Query (pnpm). Bilingual dashboard, public at https://darwin.esse.dev through a Cloudflare Tunnel.
@@ -34,7 +35,7 @@ Results as of 2026-12-17, when the agent was paused after 22 days:
 
 ## Method
 
-- **Genome** (`genome/`): the engine in Rust, owned by the agent. It is a separate git repository: every accepted commit is a generation.
+- **Genome** (`genome/`): the engine in Rust, owned by the agent. It is a separate git repository, public as [darwin-chess-genome](https://github.com/essedev/darwin-chess-genome): every accepted commit is a generation.
 - **Sandbox**: the agent's commands run in a Docker container with the Rust toolchain, a few vendored crates and PyTorch CPU, with no network, no Stockfish and no referee code.
 - **Referee**: trusted code outside the sandbox. A candidate goes through the gates in order of cost: clean build, perft on random positions (standard counts are known and could be hardcoded), smoke games, then the match. Against the champion the match is a pentanomial SPRT (elo0 0, elo1 10, alpha and beta 0.05) at 8+0.08, played in batches; the referee re-reads every PGN with python-chess and computes the SPRT itself. Every engine process runs in its own container (no network, 1 CPU, read-only binary).
 - **Anchors**: every new champion plays a ladder of Stockfish 17 at `UCI_Elo` 1320, 1600, 2000, 2400 and 2800, starting from the rungs around its expected Elo. The absolute Elo with its 95% margin is one maximum-likelihood fit over all the evidence: every rung played by every champion and the match in which each champion beat the one before.
@@ -118,6 +119,13 @@ make dev                       # API on :4730, dashboard on :4731
 ```
 
 `make run-core` runs the experiment without a session limit; `make up` runs it in Docker Compose (`core` and `api`). `make deploy` updates a remote server over ssh without interrupting the agent's session or the Lichess game in progress: it reads `DEPLOY_HOST` and `DEPLOY_DIR` from an untracked `Makefile.local`. With `DARWIN_AGENT_ENABLED=false` in `.env`, `core` runs without the agent: only the Lichess bot, the game commentary and the backups. `make check` runs format, lint, typecheck and tests.
+
+## Data
+
+Everything the run produced is public:
+
+- the engine, every generation and every attempt: [darwin-chess-genome](https://github.com/essedev/darwin-chess-genome);
+- the ledger (SQLite, schema in [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md)) with every game the referee played, the agent's memory and session transcripts, the referee's match streams, and the jobs with the self-play training data: the files of the [`data-2026-12-24` release](https://github.com/essedev/darwin-chess/releases/tag/data-2026-12-24), described there.
 
 ## Limits
 

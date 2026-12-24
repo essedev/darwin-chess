@@ -2,6 +2,11 @@
 
 What is new in the lab, most recent first.
 
+## 0.8.1, 24 December 2026
+
+- **The bot plays again, and from a new home**: from 21 to 24 December it had stopped playing, stuck on a game Lichess had opened and lost track of. It now leaves a game like that after a few minutes. Since today it also runs on another computer, smaller than the one that ran the experiment: gen-42 is the same, but it thinks about 2.6 times slower, so its rating on Lichess may drop.
+- **All the data is public**: the engine with every generation and every attempt, the referee's games, the agent's memory and sessions, and the training data are on GitHub, linked from the project's README.
+
 ## 0.8.0, 17 December 2026
 
 - **The experiment is paused**: since 13 December no change by the agent has beaten the champion. The ideas left are worth a few points, fewer than the referee can tell apart with the games the server plays in a day, and going on would take far more compute. So the agent stops: no more sessions or long jobs. The champion, gen-42, keeps playing on Lichess, and every game still gets its analysis and commentary. The live page says the experiment is paused, and the whole history stays on the site.

@@ -2,7 +2,7 @@
 
 ## What it is
 
-An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine in Rust from scratch and evolves it on its own; a trusted referee decides which generations survive. It runs on the server, a MacBook Air M4 at home; `DARWIN_AGENT_ENABLED=false` pauses the agent and keeps the Lichess bot (DECISIONS #36). Vision and boundaries in `docs/ARCHITECTURE.md`.
+An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine in Rust from scratch and evolves it on its own; a trusted referee decides which generations survive. It runs on the server, a Linux box at home (a MacBook Air M4 until 2026-12-24, DECISIONS #38); `DARWIN_AGENT_ENABLED=false` pauses the agent and keeps the Lichess bot (DECISIONS #36). Vision and boundaries in `docs/ARCHITECTURE.md`.
 
 ## Stack
 
@@ -21,6 +21,7 @@ An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine 
 - `make up` / `make down`: production in Compose (`core` + `api`), with `.env` from `.env.example`
 - `make deploy`: updates the server without interrupting the agent's session or the Lichess game in progress (drains `core`, then restarts). The target comes from `DEPLOY_HOST` (an ssh host) and `DEPLOY_DIR` in the untracked `Makefile.local`. `make deploy only=api` when only the site changed: restarts `api` and leaves `core` working. Never `docker compose up` by hand while it works
 - `make secrets-check`: compares `.env.example` with the `dev` secrets in Infisical
+- `make publish-genome`: pushes the mirror on the server (champions, experiments, workbench) to the public `darwin-chess-genome`; to run after new generations
 - `make reflect`: asks the server for a reflection at the next session (after changing how the agent works)
 - `make lab-build`, `make genome-init` (creates `gen-0` from `seed/`, refuses if `genome/` exists)
 - `make images` (sandbox, arena, anchors, test engines): needed before `make test`, which also runs the tests with real containers (marker `docker`, about a minute); `make test-unit` skips them
@@ -41,7 +42,8 @@ An LLM agent (Haiku 5.5, through Anthropic or OpenRouter) writes a chess engine 
 - Alembic on SQLite: `render_as_batch=True` is already on in `alembic/env.py`.
 - Data and configuration live at the root: `data/` (ledger, mirror, binaries, games, agent memory and its history, pi's transcripts, the daily ledger copy, jobs) and a single `.env` (from `.env.example`), read both in development from `backend/` and by Compose. On Simone's laptop there is no `.env`: the Makefile's `SECRETS` loads the development secrets from Infisical (`.infisical.yaml`, environment `dev`); a `.env` at the root wins over it.
 - Containers created by the referee mount the data at the same path as on the host (`DARWIN_DATA_DIR`, absolute): a relative or different path breaks the bind mounts when `core` runs in a container.
-- The server is a fanless MacBook Air M4, not a Mac mini: under sustained load it slows down.
+- On a Linux host bind mounts keep real ownership: `.env` sets `DARWIN_USER` (the user that owns `data/` and `genome/`, 1000 like the containers `core` starts) and `DARWIN_DOCKER_GID`. As root, `core` creates folders the build cannot write.
+- Binaries in `data/binaries` are cached by commit, not by architecture: after moving to another CPU, or changing `DARWIN_ENGINE_TARGET_CPU`, empty the folder.
 - pi resolves relative paths against its own folder on the host: the extension (`agent/darwin-extension.ts`) maps them to `/genome` before every `docker exec`. Always start pi with the flags in `orchestrator/pi.py` (no automatic loading).
 - The test `tests/orchestrator/test_docker_session.py` runs real pi against a fake model: it breaks if pi's RPC protocol or extension API changes, and it is the first check to run when upgrading pi.
 - fastchess waits a fixed 60 seconds for an engine that ignores `quit`: that is why every engine goes through `arena/engine_shim.py`, which removes the container after 2 seconds. The arena image has only `python3-minimal` (no `uuid`, for example).

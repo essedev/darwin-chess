@@ -312,3 +312,23 @@ Status: active. Date: 2026-12-17.
 Once the agent was paused (#36), the Live page still looked like a running experiment with a notice on top: it opened on the referee tab with session #500 waiting for a job that would never end, "spent today" read $0.00 of $2.00, and the last verdicts had no date. The choice is variant A2 of concept E (`docs/concepts/concept-e-pausa.html`), "Epilogo": same three columns, every still part says it is still. With `agent` at `frozen` the page opens on Lichess; the referee tab becomes a closing card (why it is paused, final numbers, links to Evolution and the last session); the spend card shows the total of the experiment; the verdict card becomes the referee's balance, promoted against rejected over the whole experiment. "Paused since" is the start of the agent's last session, the last thing it did: no setting to keep in step.
 
 Rejected: B "Vetrina" (the bot alone on stage), which loses what the experiment was; C "Racconto" (the long Elo curve first), a second Evolution page. For the verdict card: A1 (the last champion), which repeats the generations list, and A3 (the attempts after gen-42 against the +10 bound), which explains the pause better but suits the Evolution page.
+
+## #38 The bot and the site move to a small Linux box, the agent does not
+
+Status: active. Date: 2026-12-24.
+
+The MacBook Air that ran the experiment is leaving. With the agent paused (#36) what is left is one engine thinking at a time, about 0.4 GB of memory and the site, which a ThinkCentre M920q (i5-8500T, 6 cores) already running at home carries beside its other services. gen-42 built for it returns the same perft counts and the same moves at fixed depth, but takes 2.6 times as long as on the M4 (3.3 times without AVX2, hence `DARWIN_ENGINE_TARGET_CPU`): the bot gets weaker on the same clock, and its Lichess rating before and after 24 December does not compare. The README says so.
+
+If the agent comes back it goes elsewhere: the referee's games and the jobs would take the whole box, and `core` commands Docker on a machine that runs other things.
+
+Rejected: a cloud server, a monthly cost for one bot; the production server of the other apps, where `core`'s access to Docker would weigh on all of them; stopping the bot.
+
+## #39 The run's data is public: the genome as a repository, the rest as release files
+
+Status: active. Date: 2026-12-24.
+
+The genome lived only on the server, in a repository without a remote. It is now `darwin-chess-genome`: the champions as tags, the agent's branches under `agent/`, and `refs/darwin/*` as they are, so the experiment numbers of the site resolve to commits. `main` is the champion plus a README and the license, never a commit the engine is built from.
+
+The ledger, the agent's memory and transcripts, the match streams and the jobs are files of a release of this repository: 3 GB compressed that git would carry in every clone, and that no longer change while the agent is paused. The ledger there is a snapshot; the bot's new games stay on the site.
+
+Rejected: Git LFS, whose quota is counted on downloads; a dataset host, one more account for files a release holds.

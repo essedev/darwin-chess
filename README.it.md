@@ -25,8 +25,9 @@ Risultati al 17 dicembre 2026, quando l'agente è stato messo in pausa dopo 22 g
 
 ## Hardware e setup
 
-- Un MacBook Air M4 in casa: 10 core (4 performance, 6 efficienza), 16 GB, senza ventola, Docker Desktop. Niente GPU: Docker su Mac non la vede.
+- L'esperimento ha girato su un MacBook Air M4 in casa: 10 core (4 performance, 6 efficienza), 16 GB, senza ventola, Docker Desktop. Niente GPU: Docker su Mac non la vede.
 - La VM di Docker vede tutti e 10 i core (misurato il 3 dicembre), in attesa di un test di carico di un'ora: 2 per le compilazioni dell'agente, 6 per le partite (3 in parallelo), 4 per un job. Sotto carico continuo l'Air senza ventola rallenta, e i core misti aggiungono rumore, quindi un verdetto richiede più partite.
+- Dal 24 dicembre 2026 il bot di Lichess e il sito girano su un Lenovo ThinkCentre M920q (i5-8500T, 6 core, 16 GB, Ubuntu): lì gen-42 cerca a circa il 38% della velocità che aveva sull'M4, quindi il suo rating su Lichess prima e dopo quel giorno non si confronta (DECISIONS #38).
 - Agente: Claude Haiku 5.5 (Anthropic di default, OpenRouter in alternativa) dentro [pi](https://www.npmjs.com/package/@earendil-works/pi-coding-agent), a versione fissata e comandato in modalità RPC, con un budget giornaliero di 2 $ distribuito sulle ore.
 - Backend: Python 3.13, FastAPI, SQLAlchemy 2.0 async, Alembic, python-chess (uv). Registro: SQLite.
 - Frontend: React 19, TypeScript strict, Vite, Tailwind v4, shadcn/ui, TanStack Query (pnpm). Dashboard bilingue, pubblica su https://darwin.esse.dev tramite un Cloudflare Tunnel.
@@ -34,7 +35,7 @@ Risultati al 17 dicembre 2026, quando l'agente è stato messo in pausa dopo 22 g
 
 ## Metodo
 
-- **Genoma** (`genome/`): il motore in Rust, di proprietà dell'agente. È un repository git a parte: ogni commit accettato è una generazione.
+- **Genoma** (`genome/`): il motore in Rust, di proprietà dell'agente. È un repository git a parte, pubblico come [darwin-chess-genome](https://github.com/essedev/darwin-chess-genome): ogni commit accettato è una generazione.
 - **Sandbox**: i comandi dell'agente girano in un container Docker con la toolchain Rust, poche crate già scaricate e PyTorch CPU, senza rete, senza Stockfish e senza codice dell'arbitro.
 - **Arbitro**: codice fidato fuori dal sandbox. Un candidato passa i cancelli in ordine di costo: compilazione pulita, perft su posizioni casuali (i conteggi standard sono noti e si potrebbero scrivere a mano), partite di smoke, poi il match. Contro il campione il match è uno SPRT pentanomiale (elo0 0, elo1 10, alpha e beta 0,05) a 8+0.08, giocato a lotti; l'arbitro rilegge ogni PGN con python-chess e calcola lui l'SPRT. Ogni processo motore gira nel proprio container (senza rete, 1 CPU, binario in sola lettura).
 - **Ancore**: ogni nuovo campione gioca una scala di Stockfish 17 a `UCI_Elo` 1320, 1600, 2000, 2400 e 2800, partendo dai gradini intorno al suo Elo atteso. L'Elo assoluto con il suo margine al 95% è un'unica stima di massima verosimiglianza su tutte le prove: ogni gradino giocato da ogni campione e il match in cui ogni campione ha battuto il precedente.
@@ -118,6 +119,13 @@ make dev                       # API su :4730, dashboard su :4731
 ```
 
 `make run-core` fa girare l'esperimento senza limite di sessioni; `make up` lo fa girare in Docker Compose (`core` e `api`). `make deploy` aggiorna un server remoto via ssh senza interrompere la sessione dell'agente né la partita Lichess in corso: legge `DEPLOY_HOST` e `DEPLOY_DIR` da un `Makefile.local` non versionato. Con `DARWIN_AGENT_ENABLED=false` nel `.env`, `core` gira senza l'agente: solo il bot Lichess, i commenti alle partite e i backup. `make check` esegue format, lint, typecheck e test.
+
+## Dati
+
+Tutto quello che l'esperimento ha prodotto è pubblico:
+
+- il motore, con ogni generazione e ogni tentativo: [darwin-chess-genome](https://github.com/essedev/darwin-chess-genome);
+- il registro (SQLite, schema in [DATABASE_SCHEMA](docs/DATABASE_SCHEMA.md)) con tutte le partite giocate dall'arbitro, la memoria dell'agente e le trascrizioni delle sessioni, i flussi dei match dell'arbitro, e i job con i dati di addestramento: sono i file della [release `data-2026-12-24`](https://github.com/essedev/darwin-chess/releases/tag/data-2026-12-24), descritti lì.
 
 ## Limiti
 

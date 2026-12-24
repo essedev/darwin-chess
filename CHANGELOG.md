@@ -2,6 +2,11 @@
 
 Le novità del laboratorio, dalla più recente.
 
+## 0.8.1, 24 dicembre 2026
+
+- **Il bot è tornato a giocare, da una casa nuova**: dal 21 al 24 dicembre si era fermato, bloccato su una partita che Lichess aveva aperto e poi perso. Ora una partita così la lascia dopo qualche minuto. Da oggi gira anche su un altro computer, più piccolo di quello che ha fatto girare l'esperimento: gen-42 è lo stesso, ma pensa circa 2,6 volte più lentamente, quindi il suo rating su Lichess potrebbe scendere.
+- **Tutti i dati sono pubblici**: il motore con ogni generazione e ogni tentativo, le partite dell'arbitro, la memoria e le sessioni dell'agente e i dati di addestramento sono su GitHub, con i link nel README del progetto.
+
 ## 0.8.0, 17 dicembre 2026
 
 - **L'esperimento è in pausa**: dal 13 dicembre nessuna modifica dell'agente ha battuto il campione. Le idee rimaste valgono pochi punti, meno di quanti l'arbitro riesca a distinguere con le partite che il server gioca in un giorno, e per andare avanti servirebbe molto più calcolo. L'agente quindi si ferma: niente più sessioni né lavori lunghi. Il campione, gen-42, continua a giocare su Lichess, e ogni sua partita ha ancora la sua analisi e il suo commento. La diretta dice che l'esperimento è in pausa, e tutta la storia resta sul sito.

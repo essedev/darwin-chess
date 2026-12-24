@@ -2,6 +2,19 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 11: the bot on a Linux box, the data in public (2026-12-24)
+
+**Goal**: move what is left running off the MacBook Air, and put everything the experiment produced where others can read it.
+
+**Done**:
+- Server (#38): `core`, `api` and the tunnel run on a ThinkCentre M920q with Ubuntu. On Linux both services run as the user that owns the data, and the engines are built for the CPU (`DARWIN_ENGINE_TARGET_CPU`). gen-42 searches at 38% of its speed on the M4.
+- The bot had not played from 21 December at 01:09 UTC to the 24th at 04:20, and nobody noticed. Lichess had opened a game it then lost track of (the opponent never moved, the stream carried only keep-alives, and at the end the game answered 404), and the bot waited for it, declining every challenge. A game silent past what its clocks allow is now left after one reconnection, and `/api/health/bot` answers 503 after six hours without a game.
+- Data (#39): the genome is the public repository `darwin-chess-genome`; the ledger, the agent's memory and transcripts, the match streams and the jobs are the files of the release `data-2026-12-24`.
+
+**Decisions**: #38 (the bot and the site move, the agent does not), #39 (the data is public).
+
+**Next step**: a week of the bot under the new check (see `ROADMAP.md`).
+
 ## Cycle 10: the agent paused, the champion keeps playing (2026-12-15 to 2026-12-17)
 
 **Goal**: stop spending the server on an agent whose ideas the referee can no longer resolve, while the champion keeps playing on Lichess and the site stays up.
