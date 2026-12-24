@@ -39,6 +39,12 @@ async def start_game(
             )
 
 
+async def last_start(ledger: Ledger) -> datetime | None:
+    """When the bot's latest game began; None before the first."""
+    async with ledger.session() as s:
+        return await s.scalar(select(func.max(m.LichessGame.created_at)))
+
+
 async def finish_game(
     ledger: Ledger,
     lichess_id: str,

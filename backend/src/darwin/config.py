@@ -104,6 +104,9 @@ class Settings(BaseSettings):
     # The bot's public account: the site links to its games there. The API never holds the
     # token, so it does not learn the name from Lichess.
     lichess_account: str = "darwin-chess-bot"
+    # Hours without a new game after which /api/health/bot reports the bot as silent. The
+    # daily caps and rate limits have paused it for about three.
+    lichess_silence_h: float = 6.0
 
     # The agent's jobs (self-play, training): CPUs and memory each, and the longest one may
     # run. Sized for work that takes days in a chain of jobs (DECISIONS #32).

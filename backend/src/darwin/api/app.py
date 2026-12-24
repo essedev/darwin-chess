@@ -9,7 +9,7 @@ trusted git mirror and the agent's memory files (`explore.py`).
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
@@ -24,6 +24,7 @@ from darwin.api.hub import Full, Hub
 from darwin.api.lichess_live import read_lichess_live
 from darwin.api.live import Follower, read_live_game
 from darwin.config import get_settings
+from darwin.ledger import lichess as lichess_records
 from darwin.ledger import queries
 from darwin.ledger.store import Ledger
 from darwin.orchestrator.budget import allowance, day_start
@@ -114,6 +115,21 @@ app.add_exception_handler(GitError, _error(503))
 @app.get("/api/health")
 async def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/api/health/bot")
+async def bot_health(request: Request) -> JSONResponse:
+    """For a monitor: 503 when the Lichess bot is on and has started no game for hours, which
+    neither its container nor `/api/health` would show."""
+    settings = get_settings()
+    if not settings.lichess_enabled:
+        return JSONResponse({"status": "off"})
+    last = await lichess_records.last_start(request.app.state.ledger)
+    silent = last is None or datetime.now(UTC) - last > timedelta(hours=settings.lichess_silence_h)
+    return JSONResponse(
+        {"status": "silent" if silent else "ok", "last_game_at": last and last.isoformat()},
+        status_code=503 if silent else 200,
+    )
 
 
 @app.get("/api/overview")
