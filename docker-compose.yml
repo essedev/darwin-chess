@@ -67,9 +67,11 @@ services:
     profiles: [public]
     # On a Linux host the credentials are readable by their owner only.
     user: ${DARWIN_USER:-65532:65532}
-    command: ["tunnel", "--no-autoupdate", "--config", "/home/nonroot/.cloudflared/config.yml", "run"]
+    command: ["tunnel", "--no-autoupdate", "--config", "/etc/cloudflared/config.yml", "run"]
     volumes:
-      - ${HOME}/.cloudflared:/home/nonroot/.cloudflared:ro
+      # Outside the image's /home/nonroot, which only its own user can enter: config.yml names
+      # the credentials file under this path.
+      - ${HOME}/.cloudflared:/etc/cloudflared:ro
     depends_on: [api]
     restart: unless-stopped
 
