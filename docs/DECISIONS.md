@@ -329,6 +329,6 @@ Status: active. Date: 2026-12-24.
 
 The genome lived only on the server, in a repository without a remote. It is now `darwin-chess-genome`: the champions as tags, the agent's branches under `agent/`, and `refs/darwin/*` as they are, so the experiment numbers of the site resolve to commits. `main` is the champion plus a README and the license, never a commit the engine is built from.
 
-The ledger, the agent's memory and transcripts, the match streams and the jobs are files of a release of this repository: 3 GB compressed that git would carry in every clone, and that no longer change while the agent is paused. The ledger there is a snapshot; the bot's new games stay on the site.
+The ledger, the agent's memory and transcripts, the match streams and the jobs are files of a release of this repository: 1.3 GB compressed, 9 GB unpacked, that git would carry in every clone, and that no longer change while the agent is paused. The ledger there is a snapshot; the bot's new games stay on the site.
 
 Rejected: Git LFS, whose quota is counted on downloads; a dataset host, one more account for files a release holds.
