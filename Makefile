@@ -2,7 +2,8 @@
 API_PORT := 4730
 # The development secrets come from Infisical (project in .infisical.yaml, environment dev):
 # `infisical login` once, then every target that needs them runs through here. The server
-# keeps its own .env, which `deploy` never copies.
+# keeps its own .env, which `deploy` never copies: DEPLOY_SECRETS in Makefile.local, when set,
+# is a command that rewrites it on the server, in DEPLOY_DIR, before the restart.
 # A .env at the root wins: whoever has no access to Infisical copies .env.example and goes on
 # as before, and so does anyone when Infisical is down. CI has no Infisical and sets its own.
 # Infisical overrides the variables already in the environment: to change one for a single
@@ -104,7 +105,7 @@ deploy: ## Copy the code to the server and restart without interrupting the sess
 		--exclude frontend/dist --exclude genome --exclude data --exclude .env --exclude Makefile.local --exclude __pycache__ \
 		--exclude .mypy_cache --exclude .ruff_cache --exclude .pytest_cache \
 		./ $(DEPLOY_HOST):$(DEPLOY_DIR)/
-	ssh -o BatchMode=yes $(DEPLOY_HOST) 'cd $(DEPLOY_DIR) && PATH=/usr/local/bin:$$PATH ONLY=$(only) scripts/restart-drained.sh'
+	ssh -o BatchMode=yes $(DEPLOY_HOST) 'cd $(DEPLOY_DIR) && export PATH=/usr/local/bin:$$PATH && $(if $(DEPLOY_SECRETS),$(DEPLOY_SECRETS) && )ONLY=$(only) scripts/restart-drained.sh'
 
 reflect: ## Ask the server for a reflection out of turn: the agent rewrites its strategy at the next session
 	@test -n "$(DEPLOY_HOST)" || { echo "set DEPLOY_HOST in Makefile.local"; exit 1; }
