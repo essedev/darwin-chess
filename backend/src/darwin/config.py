@@ -78,6 +78,10 @@ class Settings(BaseSettings):
     anchors_image: str = "darwin-anchors"
     engine_cpus: float = 1.0
     engine_memory: str = "1g"
+    # rustc's target-cpu for the engines, empty for the portable default. On x86-64 the
+    # default leaves out popcnt and AVX2: x86-64-v3 makes gen-42 a quarter faster. Binaries
+    # are cached by commit, so after changing it (or the machine) empty data/binaries.
+    engine_target_cpu: str = ""
     build_cpus: float = 2.0
     build_memory: str = "4g"
     build_timeout_s: float = 900.0

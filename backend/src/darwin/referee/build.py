@@ -41,6 +41,7 @@ def build_argv(settings: Settings, commit: str, out: Binary, run_id: str) -> lis
         "--user", "1000:1000",
         *docker.labels(settings, run_id),
         "-e", "CARGO_HOME=/tmp/cargo", "-e", "CARGO_TARGET_DIR=/tmp/target",
+        *(["-e", f"RUSTFLAGS=-C target-cpu={cpu}"] if (cpu := settings.engine_target_cpu) else []),
         "-v", f"{settings.mirror_dir}:/src:ro",
         "-v", f"{out.dir}:/out",
         settings.lab_image, "sh", "-c", SCRIPT, "build", commit,

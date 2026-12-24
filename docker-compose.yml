@@ -14,9 +14,19 @@ x-darwin-env: &darwin-env
   DARWIN_LEDGER_URL: sqlite+aiosqlite:////ledger/ledger.sqlite
   # The api reads it too, to tell visitors the experiment is paused (DECISIONS #36).
   DARWIN_AGENT_ENABLED: ${DARWIN_AGENT_ENABLED:-true}
+  # And whether there is a bot to watch, for /api/health/bot.
+  DARWIN_LICHESS_ENABLED: ${DARWIN_LICHESS_ENABLED:-false}
+
+# On a Linux host both services run as user 1000, the one the containers they start run as:
+# with real bind mounts a root core would create folders those containers cannot write.
+# Docker Desktop hides ownership, and the defaults (root) work there.
+x-darwin-user: &darwin-user
+  user: ${DARWIN_USER:-0:0}
+  group_add: ["${DARWIN_DOCKER_GID:-0}"]
 
 services:
   core:
+    <<: *darwin-user
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -34,6 +44,7 @@ services:
     stop_grace_period: 30s
 
   api:
+    <<: *darwin-user
     image: darwin-backend
     profiles: [run]
     command: ["uvicorn", "darwin.api.app:app", "--host", "0.0.0.0", "--port", "4730"]
@@ -54,6 +65,8 @@ services:
   tunnel:
     image: cloudflare/cloudflared:2026.11.2
     profiles: [public]
+    # On a Linux host the credentials are readable by their owner only.
+    user: ${DARWIN_USER:-65532:65532}
     command: ["tunnel", "--no-autoupdate", "--config", "/home/nonroot/.cloudflared/config.yml", "run"]
     volumes:
       - ${HOME}/.cloudflared:/home/nonroot/.cloudflared:ro
