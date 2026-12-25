@@ -2,6 +2,10 @@
 
 What is new in the lab, most recent first.
 
+## 0.8.2, 25 December 2026
+
+- **The bot notices when the connection drops**: on 24 December the network was gone for a few seconds, and the bot spent the next 17 hours challenging opponents without hearing their answers. It now sees within half a minute that the line is dead and connects again on its own.
+
 ## 0.8.1, 24 December 2026
 
 - **The bot plays again, and from a new home**: from 21 to 24 December it had stopped playing, stuck on a game Lichess had opened and lost track of. It now leaves a game like that after a few minutes. Since today it also runs on another computer, smaller than the one that ran the experiment: gen-42 is the same, but it thinks about 2.6 times slower, so its rating on Lichess may drop.

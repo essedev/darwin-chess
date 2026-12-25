@@ -2,6 +2,10 @@
 
 Le novità del laboratorio, dalla più recente.
 
+## 0.8.2, 25 dicembre 2026
+
+- **Il bot si accorge quando cade la connessione**: il 24 dicembre la rete è mancata per pochi secondi, e il bot ha passato le 17 ore successive a sfidare avversari senza sentirne le risposte. Ora entro mezzo minuto capisce che la linea è morta e si ricollega da solo.
+
 ## 0.8.1, 24 dicembre 2026
 
 - **Il bot è tornato a giocare, da una casa nuova**: dal 21 al 24 dicembre si era fermato, bloccato su una partita che Lichess aveva aperto e poi perso. Ora una partita così la lascia dopo qualche minuto. Da oggi gira anche su un altro computer, più piccolo di quello che ha fatto girare l'esperimento: gen-42 è lo stesso, ma pensa circa 2,6 volte più lentamente, quindi il suo rating su Lichess potrebbe scendere.

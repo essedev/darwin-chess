@@ -10,6 +10,12 @@ import httpx
 
 log = logging.getLogger(__name__)
 
+# Lichess sends an empty line every 7 seconds on its streams, so a longer silence is a dead
+# connection: the network went away without closing it, and no error would ever come. Without
+# this limit an unplugged cable left the bot deaf, challenging bots and never hearing a game
+# start.
+SILENCE_S = 30.0
+
 
 class LichessError(Exception):
     pass
@@ -50,7 +56,8 @@ class LichessClient:
         self._http = httpx.AsyncClient(
             base_url=base_url,
             headers={"Authorization": f"Bearer {token}"},
-            timeout=httpx.Timeout(30.0, read=None),  # streams stay open for hours
+            # Between two reads, not in total: streams stay open for hours.
+            timeout=httpx.Timeout(30.0, read=SILENCE_S),
         )
 
     async def close(self) -> None:

@@ -13,6 +13,8 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
+
 from darwin.config import Settings
 from darwin.ledger import lichess
 from darwin.ledger.store import Ledger
@@ -131,6 +133,8 @@ class LichessBot:
                 log.warning("lichess: rate limited, waiting %.0f s: %s", wait, limited.detail)
                 await asyncio.sleep(wait)
                 continue
+            except httpx.ReadTimeout:
+                log.warning("lichess: not even a keep-alive on the event stream, reconnecting")
             except Exception:
                 log.exception("lichess: event stream failed")
             await asyncio.sleep(backoff)

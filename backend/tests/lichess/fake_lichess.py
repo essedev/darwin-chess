@@ -64,6 +64,9 @@ class FakeLichess:
         self.lost = False
         self.aborted: list[str] = []
         self.games_opened = 0
+        # The first `dead_streams` event streams send nothing more, keep-alives included.
+        self.dead_streams = 0
+        self.streams_opened = 0
 
     def start_game(self) -> None:
         self.events.put_nowait({"type": "gameStart", "game": {
@@ -104,8 +107,14 @@ class FakeLichess:
 
         @app.get("/api/stream/event")
         async def events() -> StreamingResponse:
+            self.streams_opened += 1
+            number = self.streams_opened
+
             async def items() -> AsyncIterator[dict[str, Any]]:
                 while True:
+                    if number <= self.dead_streams:
+                        await asyncio.sleep(0.05)
+                        continue
                     try:
                         yield await asyncio.wait_for(self.events.get(), 1.0)
                     except TimeoutError:
