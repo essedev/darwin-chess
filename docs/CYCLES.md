@@ -2,6 +2,18 @@
 
 One cycle per closed unit of work, most recent first. It keeps the last ~15 cycles; older ones move to `docs/archive/`.
 
+## Cycle 12: a bot that notices a dead connection (2026-12-25)
+
+**Goal**: find why the API used a tenth of a core with nobody on the site; it turned up that the bot had stopped again.
+
+**Done**:
+- Bot: on 24 December at 15:34 UTC the server's network link went down for 13 seconds. The event stream had no read timeout, so its dead connection never failed: for 17 hours the bot sent 66 challenges and heard no answer, and the game in progress was lost on time. Lichess's client now gives up on any read after 30 seconds without even a keep-alive, and both streams reconnect.
+- API: the live poller looked at the event stream of every match ever played, 8,128 folders, once a second (102 ms of CPU each time). It now follows only the folders written lately.
+
+**Decisions**: none.
+
+**Next step**: the week of the bot under the check starts again (see `ROADMAP.md`).
+
 ## Cycle 11: the bot on a Linux box, the data in public (2026-12-24)
 
 **Goal**: move what is left running off the MacBook Air, and put everything the experiment produced where others can read it.

@@ -6,4 +6,4 @@ The experiment ran 24/7 on the server from 25 November to 17 December: agent at 
 
 ## Milestones
 
-- [ ] **The pause holds** (per DECISIONS #36): over a week from 24 December, the bot keeps playing gen-42 within Lichess's caps with `/api/health/bot` green (the first week failed: a game Lichess lost track of held the bot from the 21st to the 24th), every game gets its review and commentary, the daily ledger copy runs, and `core` stays near one core of load. What resuming the agent would take is in `BACKLOG.md`, under "Resuming the agent".
+- [ ] **The pause holds** (per DECISIONS #36): over a week from 25 December, the bot keeps playing gen-42 within Lichess's caps with `/api/health/bot` green (it had failed before: a game Lichess lost track of held the bot from the 21st to the 24th, and an unplugged cable from the evening of the 24th to the 25th), every game gets its review and commentary, the daily ledger copy runs, and `core` stays near one core of load. What resuming the agent would take is in `BACKLOG.md`, under "Resuming the agent".
