@@ -99,20 +99,58 @@ class Follower:
         return chosen
 
 
-def newest_match(matches_dir: Path) -> Path | None:
-    streams = list(matches_dir.glob("*/events.ndjson"))
-    return max(streams, key=lambda p: p.stat().st_mtime) if streams else None
+# How often the whole archive is looked at again, for a match resumed in its old folder.
+RESCAN_S = 60.0
+
+
+def _modified(path: Path) -> float | None:
+    try:
+        return path.stat().st_mtime
+    except FileNotFoundError:
+        return None
+
+
+class MatchStreams:
+    """The event stream of the match being played. The archive keeps every match ever played
+    (thousands of folders) and the live poller asks once a second: only the folders touched
+    lately are checked each time, the others when a new one appears or once a minute."""
+
+    def __init__(self, matches_dir: Path, clock: Callable[[], float] = time.monotonic) -> None:
+        self.matches_dir = matches_dir
+        self.clock = clock
+        self.recent: list[Path] = []  # folders that can hold a match in progress
+        self.listed: float | None = None  # modification time of matches_dir at the last scan
+        self.scanned_at = 0.0
+
+    def newest(self, now: float) -> Path | None:
+        """The stream written last, None when it is older than a match in progress can be."""
+        changed = _modified(self.matches_dir)
+        if changed is None:
+            return None
+        if changed != self.listed or self.clock() - self.scanned_at >= RESCAN_S:
+            self.recent = [d for d in self.matches_dir.iterdir() if self._is_recent(d, now)]
+            self.listed, self.scanned_at = changed, self.clock()
+        streams = [folder / "events.ndjson" for folder in self.recent]
+        written = [(at, s) for s in streams if (at := _modified(s)) is not None]
+        if not written:
+            return None
+        at, stream = max(written)
+        return stream if now - at <= OVER_AFTER_S else None
+
+    @staticmethod
+    def _is_recent(folder: Path, now: float) -> bool:
+        # A match that has just started has a folder and no stream yet.
+        at = _modified(folder / "events.ndjson") or _modified(folder)
+        return at is not None and now - at <= OVER_AFTER_S
 
 
 def read_live_game(
-    matches_dir: Path, follower: Follower | None = None, now: float | None = None
+    matches: MatchStreams, follower: Follower | None = None, now: float | None = None
 ) -> dict[str, Any] | None:
     """The game to show, with the match's tally; None when no match is being played. Without
     a follower (a one-off read): the oldest game still running, else the last one."""
-    stream = newest_match(matches_dir)
+    stream = matches.newest(now if now is not None else time.time())
     if stream is None:
-        return None
-    if (now if now is not None else time.time()) - stream.stat().st_mtime > OVER_AFTER_S:
         return None
     games: dict[int, LiveGame] = {}
     for line in stream.read_text(errors="replace").splitlines():

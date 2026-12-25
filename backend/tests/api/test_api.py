@@ -1,5 +1,7 @@
 import asyncio
 import json
+import os
+import time
 from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -7,8 +9,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from darwin.api import live as live_module
 from darwin.api.app import app
-from darwin.api.live import Follower, LiveGame, read_live_game
+from darwin.api.live import Follower, LiveGame, MatchStreams, read_live_game
 from darwin.config import get_settings
 from darwin.ledger import commentary, lichess
 from darwin.ledger import models as m
@@ -109,7 +112,7 @@ def test_live_game_follows_the_newest_running_game(tmp_path: Path) -> None:
         {"event": "game_finished", "game": 2, "result": "1-0", "termination": "illegal_move"},
     ]
     (match / "events.ndjson").write_text("\n".join(json.dumps(x) for x in lines) + '\n{"event"')
-    game = read_live_game(tmp_path)
+    game = read_live_game(MatchStreams(tmp_path))
     assert game is not None
     assert (game["game"], game["san"], game["last_move"]) == (1, ["e4", "e5"], "e7e5")
     assert game["result"] is None
@@ -270,8 +273,52 @@ def test_a_match_untouched_for_ten_minutes_leaves_the_board(tmp_path: Path) -> N
     ]  # fmt: skip
     stream.write_text("\n".join(json.dumps(x) for x in lines) + "\n")
     written = stream.stat().st_mtime
-    assert read_live_game(tmp_path, now=written + 599) is not None  # the finish shows a while
-    assert read_live_game(tmp_path, now=written + 601) is None
+    matches = MatchStreams(tmp_path)
+    assert read_live_game(matches, now=written + 599) is not None  # the finish shows a while
+    assert read_live_game(matches, now=written + 601) is None
+
+
+def _write_stream(match: Path, at: float) -> Path:
+    match.mkdir(exist_ok=True)
+    stream = match / "events.ndjson"
+    stream.write_text("{}\n")
+    os.utime(stream, (at, at))
+    return stream
+
+
+def test_the_poller_leaves_the_archive_alone_and_still_sees_every_match_start(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now, clock = time.time(), [0.0]
+    old = [_write_stream(tmp_path / f"old{i}", now - 5000) for i in range(20)]
+    matches = MatchStreams(tmp_path, clock=lambda: clock[0])
+    assert matches.newest(now) is None
+
+    looked_at: list[Path] = []
+    modified = live_module._modified
+
+    def watched(path: Path) -> float | None:
+        looked_at.append(path)
+        return modified(path)
+
+    monkeypatch.setattr(live_module, "_modified", watched)
+    assert matches.newest(now) is None
+    assert looked_at == [tmp_path]  # nothing new: the archive is not read again
+
+    started = tmp_path / "new"
+    started.mkdir()  # the folder comes first, the stream a moment later
+    os.utime(tmp_path, (now + 1, now + 1))
+    assert matches.newest(now) is None
+    stream = _write_stream(started, now)
+    os.utime(tmp_path, (now + 1, now + 1))
+    looked_at.clear()
+    assert matches.newest(now) == stream
+    assert len(looked_at) == 2
+
+    os.utime(old[3], (now + 5, now + 5))  # an old match resumes in its folder
+    assert matches.newest(now + 5) == stream
+    clock[0] = live_module.RESCAN_S
+    assert matches.newest(now + 5) == old[3]
 
 
 def test_the_overview_says_until_when_the_agent_waits(client: TestClient, ledger_url: str) -> None:
